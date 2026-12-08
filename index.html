@@ -1,0 +1,1584 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#2f5622" id="metaTheme">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vigneron">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Carnet du Vigneron</title>
+<script>
+  // Thème appliqué avant tout affichage (évite un flash blanc en mode sombre)
+  (function(){
+    var t = localStorage.getItem('cv-theme') || 'auto';
+    if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'sombre' : 'clair';
+    document.documentElement.dataset.theme = t === 'sombre' ? 'dark' : 'light';
+  })();
+</script>
+<style>
+  :root{
+    --main:#3d6b2c; --main2:#5a8a3a; --main-l:#e3edd8; --on-main:#fff; --head:#2f5622;
+    --accent:#6f9e33; --ferie:#c7790a;
+    --bg:#f3f5ee; --card:#fff; --ink:#1e281a; --muted:#5f6b5a; --line:#dde4d3; --seg:#e5eadd;
+    --we:#ebede5; --we-ink:#7f8878; --danger-bg:#fbe9e7; --danger:#a12a1b;
+    --shadow:rgba(30,50,20,.08); --toast:#1e281a; --toast-ink:#fff; --track:#e6eadf;
+    --r:14px; color-scheme:light;
+  }
+  [data-theme=dark]{
+    --main:#7cb150; --main2:#5f9440; --main-l:#253520; --on-main:#0d1608; --head:#172015;
+    --accent:#8cc35a; --ferie:#f0a83a;
+    --bg:#0f130e; --card:#1a2018; --ink:#e4eadc; --muted:#a0ab97; --line:#2c3528; --seg:#232b20;
+    --we:#141912; --we-ink:#6f7a69; --danger-bg:#3a1c18; --danger:#ff9a8a;
+    --shadow:rgba(0,0,0,.35); --toast:#e4eadc; --toast-ink:#0f130e; --track:#283124;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);
+    display:flex;flex-direction:column;overscroll-behavior:none}
+  header{background:var(--head);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;
+    display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;z-index:5}
+  header h1{font-size:19px;margin:0;font-weight:650;letter-spacing:.2px}
+  header .yr{display:flex;align-items:center;gap:2px;background:rgba(255,255,255,.14);border-radius:10px}
+  header .yr button{background:none;border:0;color:#fff;font-size:18px;padding:6px 10px}
+  header .yr span{font-weight:600;min-width:44px;text-align:center}
+  #horsligne{background:var(--main-l);color:var(--ink);font-size:12.5px;text-align:center;padding:5px 10px}
+  main{flex:1;overflow-y:auto;padding:14px 14px calc(86px + env(safe-area-inset-bottom))}
+  nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);
+    padding-bottom:env(safe-area-inset-bottom);z-index:5}
+  nav button{flex:1;background:none;border:0;padding:8px 0 10px;color:var(--muted);font-size:11.5px;display:flex;
+    flex-direction:column;align-items:center;gap:2px}
+  nav button svg{width:24px;height:24px}
+  nav button.on{color:var(--main);font-weight:600}
+  .card{background:var(--card);border-radius:var(--r);padding:14px;margin-bottom:12px;box-shadow:0 1px 2px var(--shadow)}
+  h2{font-size:17px;margin:4px 0 10px}
+  h3{font-size:13px;margin:0 0 8px;color:var(--muted);font-weight:650;text-transform:uppercase;letter-spacing:.5px}
+  .row{display:flex;align-items:center;gap:8px}
+  .between{justify-content:space-between}
+  .muted{color:var(--muted)} .small{font-size:13px}
+  .btn{border:0;border-radius:12px;padding:12px 16px;font-size:16px;font-weight:600;background:var(--main);color:var(--on-main);width:100%}
+  .btn.sec{background:var(--main-l);color:var(--ink)}
+  .btn.ghost{background:none;color:var(--main);border:1.5px solid var(--line)}
+  .btn.danger{background:var(--danger-bg);color:var(--danger)}
+  .btn.sm{width:auto;padding:8px 12px;font-size:14px;border-radius:10px}
+  .btn:disabled{opacity:.45}
+  input,select,textarea{font:inherit;width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--main2)}
+  label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px;font-weight:600}
+  .seg{display:flex;background:var(--seg);border-radius:12px;padding:3px;gap:3px}
+  .seg button{flex:1;border:0;background:none;padding:9px 4px;border-radius:9px;font-size:14px;font-weight:600;color:var(--muted)}
+  .seg button.on{background:var(--card);color:var(--main);box-shadow:0 1px 2px var(--shadow)}
+  .seg.mini button{padding:6px 8px;font-size:12.5px}
+  /* Calendrier */
+  .monthnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .monthnav b{font-size:18px;text-transform:capitalize}
+  .monthnav button{border:0;background:var(--card);width:40px;height:40px;border-radius:12px;font-size:20px;color:var(--main)}
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+  .dow{text-align:center;font-size:12px;color:var(--muted);font-weight:600;padding:2px 0}
+  .day{aspect-ratio:1;border:0;border-radius:11px;background:var(--bg);color:var(--ink);position:relative;padding:0;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+  .day .n{font-size:15px;font-weight:650;line-height:1}
+  .day .g{font-size:10px;font-weight:650;line-height:1;margin-top:3px;opacity:.95}
+  .day.we{background:var(--we);color:var(--we-ink)}
+  .day.today{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--accent)}
+  .day.full{background:var(--main);color:var(--on-main)}
+  .day.half{background:linear-gradient(135deg,var(--main) 0 36%,var(--main-l) 36%);color:var(--ink)}
+  .day .tr{position:absolute;top:5px;left:5px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+  .day.full .tr{background:var(--on-main)}
+  .day .fe{position:absolute;top:1px;right:4px;font-size:10px;color:var(--ferie);font-style:normal;line-height:1.2}
+  .day.ferie:not(.full) .n{color:var(--ferie)}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:10px}
+  .legend span{display:flex;align-items:center;gap:5px}
+  .sw{width:14px;height:14px;border-radius:4px;display:inline-block}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+  .stats b{display:block;font-size:20px;color:var(--main)}
+  .stats small{color:var(--muted);font-size:12px}
+  .jliste .it{cursor:pointer}
+  .jliste .d{font-weight:650;min-width:58px;text-transform:capitalize}
+  .jliste .desc{flex:1;min-width:0;font-size:13px;color:var(--muted);padding:0 8px;overflow:hidden;text-overflow:ellipsis}
+  /* Parcelles */
+  .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:0 -14px 12px;padding-left:14px;padding-right:14px;scrollbar-width:none}
+  .chip{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:20px;padding:7px 13px;font-size:14px;font-weight:600;color:var(--muted)}
+  .chip.on{background:var(--main);border-color:var(--main);color:var(--on-main)}
+  .bar{height:10px;background:var(--track);border-radius:6px;overflow:hidden;margin:8px 0 6px}
+  .bar>div{height:100%;background:var(--accent);border-radius:6px;transition:width .3s}
+  .bar.big{height:14px}
+  .pct{font-weight:700;color:var(--main)}
+  .done-tag{background:var(--main-l);color:var(--main);font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px}
+  .pill{display:inline-block;background:var(--main-l);color:var(--ink);font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px}
+  /* Gains */
+  .hero{background:linear-gradient(135deg,var(--head),var(--main2));color:#fff}
+  .hero .big{font-size:34px;font-weight:750;letter-spacing:-.5px}
+  .hero .muted{color:rgba(255,255,255,.82)}
+  .chart{display:flex;align-items:flex-end;gap:2px;height:150px;padding-top:18px;border-bottom:1px solid var(--line);position:relative}
+  .chart .col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;border:0;background:none;padding:0;position:relative}
+  .chart .col .b{width:72%;max-width:22px;background:var(--main2);border-radius:4px 4px 0 0;opacity:.7}
+  .chart .col.sel .b{background:var(--main);opacity:1}
+  .chart .col .v{position:absolute;font-size:10.5px;color:var(--ink);font-weight:600;white-space:nowrap}
+  .xlab{display:flex;gap:2px}
+  .xlab span{flex:1;text-align:center;font-size:11px;color:var(--muted);padding-top:4px}
+  .list .it{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+  .list .it:last-child{border-bottom:0}
+  /* Tarifs */
+  .tarif{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .tarif:last-child{border-bottom:0}
+  .tarif>span{flex:1;font-weight:600;font-size:14.5px}
+  .tarif .prix{width:84px;padding:7px 8px;text-align:right}
+  .tarif .prix[hidden]{display:none}
+  /* Fenêtre du bas */
+  .dlg-fond{position:fixed;inset:0;z-index:90;background:rgba(10,15,8,.55);display:flex;align-items:center;justify-content:center;padding:24px;animation:fade .15s}
+  .dlg{background:var(--bg);border-radius:18px;padding:18px;width:100%;max-width:360px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+  .dlg-txt{font-size:16px;line-height:1.45;margin-bottom:16px;white-space:pre-line}
+  .prixL{background:var(--bg);border-radius:12px;padding:10px;margin-bottom:8px}
+  .rapport{background:var(--main-l);border-radius:10px;padding:7px 10px;margin-top:8px;font-size:13.5px}
+  .guide-haut{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;min-height:24px}
+  .feat{display:flex;gap:12px;align-items:flex-start;padding:8px 0}
+  .feat>span{flex:none;width:32px;height:32px;border-radius:10px;background:var(--main-l);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;color:var(--main)}
+  .slide .mock{background:var(--card);border-radius:16px;padding:14px;box-shadow:0 1px 2px var(--shadow)}
+  .mock-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+  .mock-bars{display:flex;align-items:flex-end;gap:3px;height:60px;margin-top:10px}
+  .mock-bars i{flex:1;background:rgba(255,255,255,.75);border-radius:3px 3px 0 0;min-height:2px}
+  .mock-icones{display:flex;justify-content:space-around;text-align:center;font-size:28px;padding:6px 0}
+  .mock-icones small{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+  .points{margin:0;padding-left:20px}
+  .points li{margin:8px 0;line-height:1.45}
+  .vdots{display:flex;gap:7px;justify-content:center;margin-top:14px}
+  .vdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+  .vdots i.on{background:var(--main);width:20px;border-radius:4px}
+  .etapes i{width:auto;flex:1;max-width:48px}
+  details.plus{margin-top:12px}
+  details.plus>summary{cursor:pointer;color:var(--main);font-weight:600;font-size:14.5px;padding:6px 0;list-style:none}
+  details.plus>summary::-webkit-details-marker{display:none}
+  details.plus>summary::before{content:'▸ ';display:inline-block;transition:transform .15s}
+  details.plus[open]>summary::before{transform:rotate(90deg)}
+  details.card.plus{margin-top:0}
+  #bandeauInstall{display:flex;align-items:center;gap:8px;background:var(--card);border-bottom:1px solid var(--line);padding:8px 12px;font-size:13.5px}
+  #bandeauInstall[hidden]{display:none}
+  #bandeauInstall span{flex:1}
+  #bandeauInstall .x{width:32px;height:32px;font-size:16px;background:none;color:var(--muted)}
+  #bandeauMaj{display:flex;align-items:center;gap:10px;background:var(--main-l);color:var(--ink);border-bottom:1px solid var(--line);padding:8px 12px;font-size:13.5px;line-height:1.3}
+  #bandeauMaj[hidden]{display:none}
+  #bandeauMaj span{flex:1}
+  .etape{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+  .etape:last-child{border-bottom:0}
+  .etape b.num{flex:none;width:26px;height:26px;border-radius:50%;background:var(--main);color:var(--on-main);display:flex;align-items:center;justify-content:center;font-size:14px}
+  .etape svg{width:20px;height:20px;vertical-align:-4px;color:#2f7cf6}
+  .scrim{position:fixed;inset:0;background:rgba(10,15,8,.5);z-index:70;display:flex;align-items:flex-end;animation:fade .15s}
+  .sheet{background:var(--bg);width:100%;max-height:92vh;overflow-y:auto;border-radius:20px 20px 0 0;
+    padding:8px 16px calc(18px + env(safe-area-inset-bottom));animation:up .2s ease-out}
+  .sheet .grab{width:40px;height:5px;background:var(--line);border-radius:3px;margin:4px auto 10px}
+  @keyframes up{from{transform:translateY(40%)}} @keyframes fade{from{opacity:0}}
+  .ligne{background:var(--card);border-radius:12px;padding:10px;margin-bottom:8px}
+  .ligne .row>*{flex:1}
+  .x{flex:none!important;width:40px;height:40px;border:0;border-radius:10px;background:var(--danger-bg);color:var(--danger);font-size:18px}
+  .calc{background:var(--card);border-radius:12px;padding:6px 12px;margin:10px 0}
+  .calc .it{display:flex;justify-content:space-between;padding:6px 0;font-size:14px;border-bottom:1px dashed var(--line)}
+  .calc .tot{font-size:18px;font-weight:750;color:var(--main);border:0;padding-top:8px}
+  .empty{text-align:center;color:var(--muted);padding:26px 10px}
+  .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--toast);color:var(--toast-ink);
+    padding:10px 16px;border-radius:12px;font-size:14px;z-index:80;animation:fade .2s;white-space:nowrap}
+  .stack>*+*{margin-top:8px}
+  /* Écrans plein (accueil, verrou) */
+  .plein{position:fixed;inset:0;z-index:50;background:var(--bg);overflow-y:auto;
+    padding:calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 24px)}
+  .plein .logo{width:72px;height:72px;border-radius:18px;display:block;margin:10px auto 12px}
+  .plein h1{text-align:center;font-size:24px;margin:0 0 6px}
+  .plein .sous{text-align:center;color:var(--muted);margin:0 0 20px}
+  .choix{display:block;width:100%;text-align:left;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:14px;margin-bottom:10px;font:inherit}
+  .choix b{display:block;font-size:16px;margin-bottom:2px}
+  .choix span{font-size:13.5px;color:var(--muted)}
+  .choix.on{border-color:var(--main);box-shadow:0 0 0 3px var(--main-l)}
+  .etapes{display:flex;gap:6px;justify-content:center;margin-bottom:18px}
+  .etapes i{width:28px;height:5px;border-radius:3px;background:var(--line)}
+  .etapes i.on{background:var(--main)}
+  .dots{display:flex;gap:14px;justify-content:center;margin:18px 0 26px}
+  .dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--main)}
+  .dots i.on{background:var(--main)}
+  .dots.err{animation:shake .35s}
+  @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+  .pad{display:grid;grid-template-columns:repeat(3,76px);gap:14px;justify-content:center}
+  .pad button{height:76px;border-radius:50%;border:0;background:var(--card);color:var(--ink);font-size:26px;font-weight:600;box-shadow:0 1px 2px var(--shadow)}
+  .pad button.vide{visibility:hidden}
+  .lien{display:block;margin:24px auto 0;background:none;border:0;color:var(--muted);font-size:14px;text-decoration:underline}
+  .info{background:var(--main-l);border-radius:12px;padding:10px 12px;font-size:13.5px;margin:10px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Carnet du Vigneron</h1>
+  <div class="yr"><button id="yPrev" aria-label="Année précédente">‹</button><span id="yLab"></span><button id="yNext" aria-label="Année suivante">›</button></div>
+</header>
+<div id="bandeauInstall" hidden><span>Installez l'application sur votre écran d'accueil</span><button class="btn sm" id="bInst">Comment ?</button><button class="x" id="bFerme" aria-label="Plus tard">×</button></div>
+<div id="bandeauMaj" hidden><span><b>Nouvelle version disponible</b><br>Vos données sont conservées.</span><button class="btn sm" id="bMaj">Mettre à jour</button></div>
+<div id="horsligne" hidden>Hors connexion : vos saisies sont bien enregistrées sur ce téléphone</div>
+<main id="view"></main>
+<nav id="tabs">
+  <button data-tab="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4M8 14l2 2 4-4"/></svg>Jours</button>
+  <button data-tab="parc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V8M9 20V5M14 20V9M19 20V6"/><path d="M2 20h20"/></svg>Parcelles</button>
+  <button data-tab="gains"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 6.5A7 7 0 1 0 17 17.5M4 10h9M4 14h9"/></svg>Gains</button>
+  <button data-tab="regl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Réglages</button>
+</nav>
+
+<script>
+/* =========================================================
+   Constantes
+   ========================================================= */
+const KEY = 'carnet-vigneron-v1';          // une seule entrée de stockage, sur ce téléphone uniquement
+
+/* Version de l'application.
+   À chaque mise à jour : augmenter APP_VERSION, ajouter une entrée EN HAUT de NOUVEAUTES,
+   et mettre le même numéro dans version.json (c'est lui qui déclenche le bandeau « Nouvelle version »). */
+const APP_VERSION = '1.0';
+
+/* Code d'invitation : demandé une seule fois, à la toute première ouverture sur un téléphone.
+   Majuscules, accents et espaces ne comptent pas. Le code n'est pas écrit en clair (le code source
+   est public sur GitHub) : on garde seulement son empreinte SHA-256.
+   Pour le changer : lancer  python changer-code-invitation.py  dans le dossier du projet.
+   Les personnes déjà entrées ne sont pas bloquées. Mettre '' pour ne plus rien demander. */
+const CODE_INVITATION_SHA256 = 'e22860132cdba4ff3bb59c0a0906b98f9e7b64e45ce9896af30eec247af1f909';
+const NOUVEAUTES = [
+  { v:'1.0', titre:'Première version', points:[
+    'Cochez vos jours travaillés et voyez le gain de chaque jour.',
+    "Suivez l'avancement de vos parcelles et ce qu'elles rapportent.",
+    'Payé à la journée, au pied, au rang ou au forfait : tout est calculé.',
+    'Tout reste sur votre téléphone, même sans réseau.'] },
+];
+const TACHES_DEF = ['Taille','Tirage des bois','Liage','Ébourgeonnage','Relevage','Rognage','Effeuillage','Vendanges','Traitements','Autre'];
+const PRIX_DEF = { 'Taille':0.15 };        // prix au pied proposé par défaut
+const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const MOIS_C = ['J','F','M','A','M','J','J','A','S','O','N','D'];
+const JOURS = ['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'];
+
+/* =========================================================
+   Outils
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const pad2 = n => String(n).padStart(2,'0');
+const iso = (y,m,d) => `${y}-${pad2(m+1)}-${pad2(d)}`;
+const isoDate = dt => iso(dt.getFullYear(), dt.getMonth(), dt.getDate());
+const aujourdhui = () => isoDate(new Date());
+const eur = v => new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(v||0);
+const eur0 = v => new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(v||0);
+const num = (v,d=1) => new Intl.NumberFormat('fr-FR',{maximumFractionDigits:d}).format(v||0);
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2,10);
+function dateLongue(k){
+  const [y,m,d] = k.split('-').map(Number);
+  return `${JOURS[(new Date(y,m-1,d).getDay()+6)%7]} ${d} ${MOIS[m-1]}`;
+}
+// Fenêtres de confirmation intégrées à l'application (les fenêtres du navigateur
+// ne s'affichent pas partout et font « sortir » de l'application installée).
+function fenetre(contenu, boutons){
+  return new Promise(res=>{
+    const fond=document.createElement('div'); fond.className='dlg-fond';
+    fond.innerHTML=`<div class="dlg" role="alertdialog" aria-modal="true"><div class="dlg-txt"></div><div class="stack">${
+      boutons.map((b,i)=>`<button class="btn ${b.cls||''}" data-i="${i}">${esc(b.txt)}</button>`).join('')}</div></div>`;
+    const txt=fond.querySelector('.dlg-txt');
+    if (contenu.html){ txt.innerHTML=contenu.html; txt.style.whiteSpace='normal'; } else txt.textContent=contenu.texte;
+    fond.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{ fond.remove(); res(boutons[+b.dataset.i].val); });
+    document.body.appendChild(fond);
+    fond.querySelector('[data-i]').focus();
+  });
+}
+function demander(msg, ok){
+  const danger=/effacer|supprimer|désactiver|retirer|remplacer/i.test(msg);
+  return fenetre({texte:msg}, [
+    {txt: ok || (danger?'Oui, je confirme':'Oui, continuer'), val:true, cls: danger?'danger':''},
+    {txt:'Annuler', val:false, cls:'ghost'}]);
+}
+function informer(msg, html){ return fenetre(html?{html:msg}:{texte:msg}, [{txt:"D'accord", val:true}]); }
+function toast(msg){
+  document.querySelectorAll('.toast').forEach(t=>t.remove());
+  const t=document.createElement('div'); t.className='toast'; t.textContent=msg;
+  document.body.appendChild(t); setTimeout(()=>t.remove(),1900);
+}
+
+/* =========================================================
+   Données et enregistrement local (chiffré si un code est défini)
+   ========================================================= */
+function defaut(){
+  return { version:2,
+    settings:{ taux:110, demi:50, objectif:0, mode:'jour', alsace:false, setupDone:false },
+    tarifs:{}, parcelles:[], jours:{}, taches:[...TACHES_DEF] };
+}
+function normaliser(s){
+  const d = defaut();
+  return Object.assign(d, s, { settings:Object.assign(d.settings, s.settings||{}), tarifs:s.tarifs||{} });
+}
+
+let S = null;           // données déchiffrées, en mémoire seulement
+let cle = null;         // clé de chiffrement dérivée du code (null = pas de code)
+let sel = null;         // sel du code (base64)
+let pinLen = 0;
+
+const te = new TextEncoder(), td = new TextDecoder();
+function b64(buf){ const a=new Uint8Array(buf); let s=''; for(let i=0;i<a.length;i+=0x8000) s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000)); return btoa(s); }
+const unb64 = s => Uint8Array.from(atob(s), c=>c.charCodeAt(0));
+async function deriver(pin, salt){
+  const base = await crypto.subtle.importKey('raw', te.encode(pin), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:200000, hash:'SHA-256'}, base,
+    {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+}
+function lireBrut(){ try{ return JSON.parse(localStorage.getItem(KEY)); }catch{ return null; } }
+
+async function ecrire(){
+  if (!S) return;
+  let rec;
+  if (cle){
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, cle, te.encode(JSON.stringify(S)));
+    rec = { v:2, enc:true, salt:sel, pinLen, iv:b64(iv), ct:b64(ct) };
+  } else rec = { v:2, enc:false, data:S };
+  localStorage.setItem(KEY, JSON.stringify(rec));
+}
+let fileEcriture = Promise.resolve();
+function sauver(){
+  fileEcriture = fileEcriture.then(ecrire).catch(e=>{ console.error(e); informer("Impossible d'enregistrer : la mémoire du téléphone est peut-être pleine."); });
+  return fileEcriture;
+}
+async function retirerCode(){ cle=null; sel=null; pinLen=0; await sauver(); }
+async function essayerCode(pin){
+  const r = lireBrut();
+  const k = await deriver(pin, unb64(r.salt));
+  try{
+    const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:unb64(r.iv)}, k, unb64(r.ct));
+    S = normaliser(JSON.parse(td.decode(pt))); cle = k; sel = r.salt; pinLen = r.pinLen;
+    return true;
+  }catch{ return false; }
+}
+/* =========================================================
+   Thème
+   ========================================================= */
+function appliquerTheme(){
+  let t = localStorage.getItem('cv-theme') || 'auto';
+  if (t==='auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'sombre' : 'clair';
+  document.documentElement.dataset.theme = t==='sombre' ? 'dark' : 'light';
+  $('#metaTheme').content = t==='sombre' ? '#172015' : '#2f5622';
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', appliquerTheme);
+
+/* =========================================================
+   Jours fériés (France métropolitaine, option Alsace-Moselle)
+   ========================================================= */
+const cacheF = {};
+function feries(y){
+  const al = !!S?.settings.alsace, cle_ = y + (al?'a':'');
+  if (cacheF[cle_]) return cacheF[cle_];
+  // Date de Pâques (algorithme de Meeus/Jones/Butcher)
+  const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),
+    h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),
+    mo=Math.floor((h+l-7*m+114)/31), da=((h+l-7*m+114)%31)+1;
+  const P = new Date(y, mo-1, da);
+  const dp = n => { const x=new Date(P); x.setDate(P.getDate()+n); return isoDate(x); };
+  const r = {
+    [iso(y,0,1)]:"Jour de l'an", [dp(1)]:'Lundi de Pâques', [iso(y,4,1)]:'Fête du Travail', [iso(y,4,8)]:'Victoire 1945',
+    [dp(39)]:'Ascension', [dp(50)]:'Lundi de Pentecôte', [iso(y,6,14)]:'Fête nationale', [iso(y,7,15)]:'Assomption',
+    [iso(y,10,1)]:'Toussaint', [iso(y,10,11)]:'Armistice 1918', [iso(y,11,25)]:'Noël'
+  };
+  if (al){ r[dp(-2)]='Vendredi saint'; r[iso(y,11,26)]='Saint-Étienne'; }
+  return cacheF[cle_] = r;
+}
+const ferie = k => feries(+k.slice(0,4))[k];
+
+/* =========================================================
+   Calculs : pieds, rangs, gains
+   ========================================================= */
+const parcelle = id => S.parcelles.find(p=>p.id===id);
+const piedsParRang = p => (p && p.rangs && p.pieds) ? p.pieds/p.rangs : 0;
+const vide = v => v===''||v==null;
+const tarif = t => S.tarifs[t] || { mode:'jour', prix:0 };
+// Prix fixés sur une parcelle pour une tâche : { pied, rang, forfait }, chacun facultatif.
+// Ils passent avant le tarif général des Réglages.
+function prixParcelleTache(p, t){
+  let x=p?.prix?.[t]; if (!x) return null;
+  if (x.type) x={ [x.type]:x.montant };              // ancien format (un seul prix)
+  const o={}; for (const k of ['pied','rang','forfait']) if (+x[k]>0) o[k]=+x[k];
+  return Object.keys(o).length ? o : null;
+}
+const prixParcelle = l => prixParcelleTache(parcelle(l.parcelleId), l.tache);
+const modeLigne = l => prixParcelle(l) ? 'pied' : (l.mode || tarif(l.tache).mode);   // 'pied' = payé à la tâche
+const prixLigne = l => l.prix ?? tarif(l.tache).prix ?? 0;
+function prixTexte(o){ return [o.pied&&`${eur(o.pied)} / pied`, o.rang&&`${eur(o.rang)} / rang`, o.forfait&&`forfait ${eur(o.forfait)}`].filter(Boolean).join(' · '); }
+// Total suivi d'une parcelle (dans l'unité choisie, sinon l'autre)
+function totalSuivi(p){
+  let unite = uniteParcelle(p), total = +p[unite]||0;
+  if (!total){ const autre = unite==='pieds'?'rangs':'pieds'; if (+p[autre]){ unite=autre; total=+p[autre]; } }
+  return { unite, total };
+}
+// Ce que rapporte un travail payé à la tâche
+function montantPiece(l){
+  const pp = prixParcelle(l);
+  if (pp){
+    // On prend le prix qui correspond à ce qui a été noté (pieds ou rangs),
+    // sinon l'autre prix si on peut convertir, sinon le forfait selon l'avancement.
+    const u=uniteLigne(l), pi=piedsLigne(l), r=rangsLigne(l);
+    const auPied = () => ({ montant:pi*pp.pied, libelle:`${l.tache} : ${num(pi,0)} pieds × ${eur(pp.pied)}` });
+    const auRang = () => ({ montant:r*pp.rang, libelle:`${l.tache} : ${num(r,1)} rangs × ${eur(pp.rang)}` });
+    if (u==='pieds' && pp.pied) return auPied();
+    if (u==='rangs' && pp.rang) return auRang();
+    if (pp.pied && pi) return auPied();
+    if (pp.rang && r) return auRang();
+    if (pp.forfait){
+      const {unite,total}=totalSuivi(parcelle(l.parcelleId)), part = total ? qteLigne(l,unite)/total : 0;
+      return { montant:part*pp.forfait, libelle: total ? `${l.tache} : ${num(part*100,1)} % du forfait de ${eur(pp.forfait)}` : `${l.tache} : forfait (indiquez le total de la parcelle)` };
+    }
+    return { montant:0, libelle:`${l.tache} : comptez en ${pp.pied?'pieds':'rangs'} pour calculer le gain` };
+  }
+  const pi=piedsLigne(l), pr=prixLigne(l);
+  if (!pr) return { montant:0, libelle:`${l.tache} : pas de prix au pied` };
+  return { montant:pi*pr, libelle:`${l.tache} : ${num(pi,0)} pieds × ${eur(pr)}` };
+}
+// Ce que rapporte une parcelle pour une tâche : en tout, déjà gagné, reste
+function rapport(p, t, y){
+  const pp = prixParcelleTache(p,t), tf = tarif(t);
+  if (!pp && tf.mode!=='pied') return null;
+  let gagne=0;
+  for (const [,j] of joursAnnee(y)) for (const l of (j.lignes||[]))
+    if (l.parcelleId===p.id && l.tache===t && modeLigneJour(l,j)==='pied') gagne+=montantPiece(l).montant;
+  let potentiel=null;
+  const pieds=+p.pieds || 0, rangs=+p.rangs || 0;
+  if (pp){
+    // même ordre que pour les gains : l'unité suivie d'abord, puis l'autre, puis le forfait
+    const u=uniteParcelle(p);
+    if (u==='pieds' && pp.pied && pieds) potentiel=pieds*pp.pied;
+    else if (u==='rangs' && pp.rang && rangs) potentiel=rangs*pp.rang;
+    else if (pp.pied && pieds) potentiel=pieds*pp.pied;
+    else if (pp.rang && rangs) potentiel=rangs*pp.rang;
+    else if (pp.forfait) potentiel=pp.forfait;
+  } else potentiel = pieds ? pieds*tf.prix : null;
+  return { prix: pp ? prixTexte(pp) : `${eur(tf.prix)} / pied`, propre:!!pp, gagne, potentiel,
+           reste: potentiel==null ? null : Math.max(potentiel-gagne,0) };
+}
+function piedsLigne(l){
+  if (!vide(l.pieds)) return +l.pieds||0;
+  const ppr = piedsParRang(parcelle(l.parcelleId));
+  return ppr ? Math.round((+l.rangs||0)*ppr) : 0;
+}
+function rangsLigne(l){
+  if (!vide(l.rangs)) return +l.rangs||0;
+  const ppr = piedsParRang(parcelle(l.parcelleId));
+  return ppr ? (+l.pieds||0)/ppr : 0;
+}
+// Comment un jour est payé :
+//   'jour'  = taux journalier seulement (les pieds faits servent juste à l'avancement),
+//   'tache' = seulement les pieds / rangs faits, pas de taux journalier,
+//   'les2'  = taux journalier + les tâches qui ont un prix au pied.
+// Chaque jour peut avoir son propre choix (j.paie) ; sinon on le déduit des Réglages.
+function paieJour(j){
+  if (j.paie) return j.paie;
+  if (S.settings.mode==='tache') return 'tache';
+  const L = j.lignes||[];
+  if (!L.length) return 'jour';
+  const piece = L.some(l=>modeLigne(l)==='pied'), jour = L.some(l=>modeLigne(l)!=='pied');
+  return piece && jour ? 'les2' : piece ? 'tache' : 'jour';
+}
+const modeLigneJour = (l, j) => { const p=paieJour(j); return p==='jour' ? 'jour' : p==='tache' ? 'pied' : modeLigne(l); };
+function detailGain(j){
+  const L = j.lignes||[], paie = paieJour(j);
+  const pieces = L.filter(l=>modeLigneJour(l,j)==='pied');
+  const jourLignes = L.filter(l=>modeLigneJour(l,j)!=='pied');
+  const auJour = paie!=='tache';
+  const jour = auJour ? (j.taux ?? S.settings.taux) * (j.type==='half' ? S.settings.demi/100 : 1) : 0;
+  const lp = pieces.map(l=>({ l, pieds:piedsLigne(l), ...montantPiece(l) }));
+  const extra = Number(j.extra)||0;
+  return { paie, jour, auJour, jourLignes, pieces:lp, extra, total: jour + lp.reduce((a,x)=>a+x.montant,0) + extra };
+}
+const montantJour = j => j ? detailGain(j).total : 0;
+const joursAnnee = y => Object.entries(S.jours).filter(([k])=>k.startsWith(y+'-'));
+// Avancement d'une parcelle pour une tâche : en rangs si on connaît le nombre de rangs,
+// sinon en pieds si on connaît le nombre de pieds.
+// Unités : chacun compte comme il veut, en pieds ou en rangs. Rien n'est obligatoire.
+const uniteDefaut = () => S.settings.mode==='jour' ? 'rangs' : 'pieds';
+const uniteParcelle = p => p?.unite || (+p?.rangs && !+p?.pieds ? 'rangs' : +p?.pieds && !+p?.rangs ? 'pieds' : uniteDefaut());
+function uniteLigne(l){
+  if (l.unite) return l.unite;
+  if (!vide(l.pieds) && vide(l.rangs)) return 'pieds';
+  if (!vide(l.rangs) && vide(l.pieds)) return 'rangs';
+  const p=parcelle(l.parcelleId);
+  return p ? uniteParcelle(p) : modeLigne(l)==='pied' ? 'pieds' : uniteDefaut();
+}
+const qteLigne = (l, u) => u==='pieds' ? piedsLigne(l) : rangsLigne(l);
+function avancement(p, tache, y){
+  const { unite, total } = totalSuivi(p);
+  let fait=0;
+  for (const [,j] of joursAnnee(y)) for (const l of (j.lignes||[]))
+    if (l.parcelleId===p.id && l.tache===tache) fait += qteLigne(l, unite);
+  const pc = total ? Math.min(fait/total,1) : 0;
+  const reste = Math.max(total-fait,0);
+  const piedsReste = !total ? 0 : unite==='pieds' ? reste : reste*piedsParRang(p);
+  return { unite, total, fait, pc, reste, piedsReste, suivi: total>0, trop: total>0 && fait>total };
+}
+const nomParcelle = p => p?.nom || 'Parcelle sans nom';
+// « Parcelle 1 », « Parcelle 2 »… pour les parcelles qu'on ne nomme pas
+function nomAuto(){
+  let n=S.parcelles.length+1;
+  while (S.parcelles.some(p=>p.nom===`Parcelle ${n}`)) n++;
+  return `Parcelle ${n}`;
+}
+function resumeJour(j){
+  const p=[j.type==='half'?'½ journée':'Journée'];
+  for (const l of j.lignes||[]){
+    const r=rangsLigne(l), pi=piedsLigne(l);
+    let s=l.tache;
+    if (modeLigneJour(l,j)==='pied' && pi) s+=` ${num(pi,0)} pieds`; else if (r) s+=` ${num(r,1)} rangs`;
+    const pc=parcelle(l.parcelleId); if (pc) s+=` – ${nomParcelle(pc)}`;
+    p.push(s);
+  }
+  if (j.note) p.push('📝');
+  return p.join(' · ');
+}
+
+/* =========================================================
+   Fenêtre du bas
+   ========================================================= */
+function ouvrirSheet(html, monter){
+  fermerSheet();
+  const scrim=document.createElement('div');
+  scrim.className='scrim'; scrim.id='scrim';
+  scrim.innerHTML=`<div class="sheet"><div class="grab"></div>${html}</div>`;
+  scrim.addEventListener('click',e=>{ if(e.target===scrim) fermerSheet(); });
+  document.body.appendChild(scrim);
+  monter && monter(scrim.querySelector('.sheet'));
+}
+function fermerSheet(){ $('#scrim')?.remove(); }
+
+/* =========================================================
+   Navigation
+   ========================================================= */
+const now = new Date();
+const ui = { tab:'cal', year:now.getFullYear(), month:now.getMonth(), mode:'cocher', tache:'Taille', moisSel:null };
+function rendre(){
+  if (!S) return;
+  $('#yLab').textContent = ui.year;
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.tab===ui.tab));
+  $('#title').textContent = {cal:'Jours travaillés', parc:'Parcelles', gains:'Gains', regl:'Réglages'}[ui.tab];
+  ({cal:vueCal, parc:vueParc, gains:vueGains, regl:vueRegl})[ui.tab]();
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ ui.tab=b.dataset.tab; $('#view').scrollTop=0; rendre(); });
+$('#yPrev').onclick=()=>{ ui.year--; ui.moisSel=null; rendre(); };
+$('#yNext').onclick=()=>{ ui.year++; ui.moisSel=null; rendre(); };
+
+/* =========================================================
+   Onglet 1 : Jours
+   ========================================================= */
+function vueCal(){
+  const y=ui.year, m=ui.month;
+  const debut=(new Date(y,m,1).getDay()+6)%7, n=new Date(y,m+1,0).getDate(), auj=aujourdhui();
+  let cells=['L','M','M','J','V','S','D'].map(d=>`<div class="dow">${d}</div>`).join('');
+  for (let i=0;i<debut;i++) cells+='<div></div>';
+  let nbJ=0, nbD=0, total=0; const enreg=[], feriesMois=[];
+  for (let d=1; d<=n; d++){
+    const k=iso(y,m,d), j=S.jours[k], dow=(debut+d-1)%7, fe=ferie(k);
+    const cls=['day']; if(dow>=5) cls.push('we'); if(k===auj) cls.push('today'); if(fe){ cls.push('ferie'); feriesMois.push([d,fe]); }
+    let g='';
+    if (j){ cls.push(j.type); j.type==='half'?nbD++:nbJ++; const v=montantJour(j); total+=v; enreg.push([k,j,v]); if(v) g=`<span class="g">${num(v,0)} €</span>`; }
+    const tr = j && ((j.lignes||[]).length || j.note) ? '<i class="tr"></i>' : '';
+    cells += `<button class="${cls.join(' ')}" data-k="${k}" aria-label="${d}${fe?' (férié : '+fe+')':''}${j?' — '+eur(montantJour(j)):''}">
+      <span class="n">${d}</span>${g}${tr}${fe?'<i class="fe">★</i>':''}</button>`;
+  }
+  $('#view').innerHTML = `
+    <div class="monthnav">
+      <button id="mPrev" aria-label="Mois précédent">‹</button><b>${MOIS[m]} ${y}</b><button id="mNext" aria-label="Mois suivant">›</button>
+    </div>
+    <div class="seg" style="margin-bottom:12px">
+      <button data-mode="cocher" class="${ui.mode==='cocher'?'on':''}">✓ Cocher vite</button>
+      <button data-mode="detail" class="${ui.mode==='detail'?'on':''}">✎ Détail du jour</button>
+    </div>
+    <div class="card" style="padding:10px">
+      <div class="grid">${cells}</div>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--main)"></i>Journée</span>
+        <span><i class="sw" style="background:linear-gradient(135deg,var(--main) 0 36%,var(--main-l) 36%)"></i>½ journée</span>
+        <span><i class="sw" style="background:var(--accent);border-radius:50%;width:7px;height:7px"></i>Travaux notés</span>
+        <span><b style="color:var(--ferie)">★</b>Férié</span>
+      </div>
+      <p class="small muted" style="margin:8px 2px 0">${ui.mode==='cocher'
+        ? 'Touchez un jour : journée → ½ journée → non travaillé. Appui long pour le détail.'
+        : 'Touchez un jour pour noter parcelle, tâche, rangs ou pieds faits et remarques.'}</p>
+      ${feriesMois.length?`<p class="small" style="margin:6px 2px 0"><b style="color:var(--ferie)">★</b> ${feriesMois.map(([d,f])=>`${d} ${MOIS[m]} : ${esc(f)}`).join(' · ')}</p>`:''}
+    </div>
+    <div class="card stats">
+      <div><b>${nbJ}</b><small>journées</small></div>
+      <div><b>${nbD}</b><small>½ journées</small></div>
+      <div><b>${eur0(total)}</b><small>ce mois</small></div>
+    </div>
+    ${enreg.length?`<div class="card list jliste"><h3>Jours enregistrés</h3>${enreg.map(([k,j,v])=>{
+      const [,,d]=k.split('-'); const jr=JOURS[(new Date(k+'T12:00').getDay()+6)%7].slice(0,3);
+      return `<div class="it" data-ouvrir="${k}"><span class="d">${jr}. ${+d}</span><span class="desc">${esc(resumeJour(j))}</span><b>${eur(v)}</b></div>`;
+    }).join('')}</div>`:''}
+    <button class="btn sec" id="cocherSemaine">Cocher la semaine en cours (lun.→ven.)</button>
+  `;
+  $('#mPrev').onclick=()=>{ ui.month--; if(ui.month<0){ui.month=11;ui.year--;} rendre(); };
+  $('#mNext').onclick=()=>{ ui.month++; if(ui.month>11){ui.month=0;ui.year++;} rendre(); };
+  document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{ ui.mode=b.dataset.mode; rendre(); });
+  document.querySelectorAll('[data-ouvrir]').forEach(b=>b.onclick=()=>detailJour(b.dataset.ouvrir));
+  $('#cocherSemaine').onclick=cocherSemaine;
+  document.querySelectorAll('.day[data-k]').forEach(b=>{
+    let timer=null, long=false;
+    b.addEventListener('pointerdown',()=>{ long=false; timer=setTimeout(()=>{ long=true; navigator.vibrate?.(20); detailJour(b.dataset.k); },500); });
+    ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(timer)));
+    b.addEventListener('contextmenu',e=>e.preventDefault());
+    b.addEventListener('click',()=>{ if(long) return; ui.mode==='cocher' ? basculer(b.dataset.k) : detailJour(b.dataset.k); });
+  });
+}
+
+function nouveauJour(type='full'){ return { type, taux:S.settings.taux, lignes:[] }; }
+async function basculer(k){
+  const j=S.jours[k];
+  if (!j) S.jours[k]=nouveauJour();
+  else if (j.type==='full') j.type='half';
+  else {
+    if (((j.lignes||[]).length || j.note) && !await demander('Ce jour contient des travaux ou une note. Le décocher les effacera. Continuer ?')) return;
+    delete S.jours[k];
+  }
+  sauver(); rendre();
+}
+function cocherSemaine(){
+  const d=new Date(), lundi=new Date(d); lundi.setDate(d.getDate()-((d.getDay()+6)%7));
+  let n=0, f=0;
+  for (let i=0;i<5;i++){
+    const x=new Date(lundi); x.setDate(lundi.getDate()+i); const k=isoDate(x);
+    if (ferie(k)) { f++; continue; }
+    if (!S.jours[k]){ S.jours[k]=nouveauJour(); n++; }
+  }
+  sauver(); ui.year=d.getFullYear(); ui.month=d.getMonth(); rendre();
+  toast((n?`${n} jour(s) coché(s)`:'Semaine déjà cochée') + (f?` · ${f} férié(s) ignoré(s)`:''));
+}
+
+const optionsParcelles = s => `<option value="">— Sans parcelle —</option>` + S.parcelles.map(p=>`<option value="${p.id}" ${p.id===s?'selected':''}>${esc(nomParcelle(p))}</option>`).join('');
+const optionsTaches = s => S.taches.map(t=>`<option ${t===s?'selected':''}>${esc(t)}</option>`).join('');
+const nouvelleLigne = (pid, t) => ({ parcelleId:pid, tache:t, rangs:'', pieds:'', mode:tarif(t).mode, prix:tarif(t).prix||0 });
+
+function calcHTML(j){
+  const g=detailGain(j);
+  let h='';
+  if (g.auJour) h+=`<div class="it"><span>${j.type==='half'?'½ journée':'Journée'} (${eur(j.taux)}${j.type==='half'?` × ${S.settings.demi} %`:''})</span><b>${eur(g.jour)}</b></div>`;
+  else h+=`<div class="it muted"><span>Journée non comptée (payé à la tâche)</span><span>0 €</span></div>`;
+  for (const x of g.pieces) h+=`<div class="it"><span>${esc(x.libelle)}</span><b>${eur(x.montant)}</b></div>`;
+  if (g.extra) h+=`<div class="it"><span>Prime / ajustement</span><b>${eur(g.extra)}</b></div>`;
+  return h + `<div class="it tot"><span>Gain du jour</span><span>${eur(g.total)}</span></div>`;
+}
+
+function detailJour(k){
+  const exist=S.jours[k];
+  const j = exist ? JSON.parse(JSON.stringify(exist)) : { ...nouveauJour(), note:'', extra:0 };
+  j.lignes ||= [];
+  let type = exist ? j.type : 'none';
+  const fe=ferie(k);
+
+  // Un travail = une tâche + une quantité (en pieds ou en rangs, au choix) + une parcelle si on veut
+  const ligneHTML=(l,i)=>{
+    l.unite = uniteLigne(l);
+    const pied=modeLigneJour(l,j)==='pied', u=l.unite, ppr=piedsParRang(parcelle(l.parcelleId));
+    const val = !vide(l[u]) ? l[u] : '';
+    return `<div class="ligne" data-i="${i}">
+      <div class="row"><select data-f="tache" aria-label="Tâche">${optionsTaches(l.tache)}</select><button class="x" data-del="${i}" aria-label="Supprimer">×</button></div>
+      <div class="row" style="margin-top:6px">
+        <input data-f="qte" type="number" inputmode="decimal" min="0" placeholder="Combien ? (facultatif)" value="${val}" aria-label="Quantité faite">
+        <div class="seg mini" style="flex:none"><button data-u="pieds" class="${u==='pieds'?'on':''}">pieds</button><button data-u="rangs" class="${u==='rangs'?'on':''}">rangs</button></div>
+      </div>
+      ${S.parcelles.length?`<div class="row" style="margin-top:6px"><select data-f="parcelleId" aria-label="Parcelle">${optionsParcelles(l.parcelleId)}</select></div>`:''}
+      ${pied?(()=>{
+        const pp=prixParcelle(l), besoin = !pp ? 'pieds' : (pp.forfait || (pp.pied && pp.rang)) ? null : pp.pied ? 'pieds' : 'rangs';
+        if (!pp && !prixLigne(l)) return `<div class="small muted" style="margin-top:6px">Pas de prix pour « ${esc(l.tache)} » : ajoutez-le dans Réglages (tâches payées au pied) ou sur la parcelle.</div>`;
+        return `<div class="small" style="margin-top:6px"><span class="pill">${pp?`prix de la parcelle · ${prixTexte(pp)}`:`payé au pied · ${eur(prixLigne(l))}`}</span>
+        ${besoin&&u!==besoin&&!ppr?`<span class="muted"> — comptez en <b>${besoin}</b> pour calculer le gain</span>`:''}</div>`; })():''}
+    </div>`;
+  };
+
+  ouvrirSheet(`
+    <h2 style="text-transform:capitalize;margin-bottom:${fe?2:10}px">${dateLongue(k)}</h2>
+    ${fe?`<div class="small" style="margin-bottom:10px;color:var(--ferie)">★ Jour férié : ${esc(fe)}</div>`:''}
+    <div class="seg" id="tSeg"><button data-t="none">Non travaillé</button><button data-t="half">½ journée</button><button data-t="full">Journée</button></div>
+    <div id="corps">
+      <h3 style="margin-top:14px">Ce jour-là, je suis payé</h3>
+      <div class="seg" id="pSeg"><button data-p="jour">À la journée</button><button data-p="tache">À la tâche</button><button data-p="les2">Les deux</button></div>
+      <p class="small muted" id="pAide" style="margin:6px 0 0"></p>
+      <h3 style="margin-top:14px">Ce que j'ai fait <span style="text-transform:none;font-weight:500">(facultatif)</span></h3>
+      <div id="lignes"></div>
+      <button class="btn ghost sm" id="addL">+ Ajouter un travail</button>
+      <div class="calc" id="calc"></div>
+      <label>Remarque (facultatif)</label>
+      <textarea id="fNote" rows="2" placeholder="Météo, problème, matériel…">${esc(j.note||'')}</textarea>
+      <details class="plus" ${j.extra||j.taux!==S.settings.taux?'open':''}>
+        <summary>Modifier le taux du jour ou ajouter une prime</summary>
+        <div class="row">
+          <div style="flex:1"><label>Taux journalier (€)</label><input id="fTaux" type="number" inputmode="decimal" value="${j.taux}"></div>
+          <div style="flex:1"><label>Prime / ajustement (€)</label><input id="fExtra" type="number" inputmode="decimal" value="${j.extra||''}" placeholder="0"></div>
+        </div>
+      </details>
+    </div>
+    <div class="stack" style="margin-top:14px"><button class="btn" id="ok">Enregistrer</button><button class="btn ghost" id="annul">Annuler</button></div>
+  `, sh=>{
+    const lire=()=>{
+      j.taux=+sh.querySelector('#fTaux').value||0; j.extra=+sh.querySelector('#fExtra').value||0; j.type=type;
+      sh.querySelectorAll('.ligne').forEach(el=>{
+        const l=j.lignes[+el.dataset.i], v=f=>el.querySelector(`[data-f=${f}]`)?.value;
+        if (v('parcelleId')!=null) l.parcelleId=v('parcelleId');
+        const q=v('qte'), autre=l.unite==='pieds'?'rangs':'pieds';
+        l[l.unite] = q==='' ? '' : +q;
+        l[autre] = '';   // une seule quantité saisie, l'autre est recalculée si besoin
+      });
+    };
+    const AIDE_PAIE = {
+      jour:  'Le taux journalier est compté. Les pieds ou rangs notés servent seulement à suivre les parcelles.',
+      tache: 'Seuls les pieds ou rangs faits rapportent, sans taux journalier.',
+      les2:  'Le taux journalier, plus les tâches qui ont un prix au pied (ou sur la parcelle).' };
+    const majPaie=()=>{
+      const p=paieJour(j);
+      sh.querySelectorAll('#pSeg button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
+      sh.querySelector('#pAide').textContent = AIDE_PAIE[p] + (j.paie ? '' : ' (choisi d\'après vos réglages, touchez pour changer ce jour-là)');
+    };
+    const majCalc=()=>{ lire(); majPaie(); sh.querySelector('#calc').innerHTML=calcHTML(j); };
+    const dessiner=()=>{
+      sh.querySelector('#lignes').innerHTML=j.lignes.map(ligneHTML).join('');
+      sh.querySelectorAll('.ligne').forEach(el=>{
+        const l=j.lignes[+el.dataset.i];
+        el.querySelector('[data-del]').onclick=()=>{ lire(); j.lignes.splice(+el.dataset.i,1); dessiner(); };
+        el.querySelector('[data-f=tache]').onchange=e=>{ lire(); const t=e.target.value; Object.assign(l,{tache:t, mode:tarif(t).mode, prix:tarif(t).prix||0}); dessiner(); };
+        el.querySelector('[data-f=parcelleId]')?.addEventListener('change',()=>{ lire(); dessiner(); });
+        el.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{ lire(); const q=l[l.unite]; l[l.unite]=''; l.unite=b.dataset.u; l[l.unite]=q; dessiner(); });
+        el.querySelector('[data-f=qte]').oninput=majCalc;
+      });
+      majCalc();
+    };
+    const majType=()=>{
+      sh.querySelectorAll('#tSeg button').forEach(b=>b.classList.toggle('on',b.dataset.t===type));
+      sh.querySelector('#corps').style.display = type==='none'?'none':'';
+      if (type!=='none') majCalc();
+    };
+    sh.querySelectorAll('#tSeg button').forEach(b=>b.onclick=()=>{ type=b.dataset.t; majType(); });
+    sh.querySelectorAll('#pSeg button').forEach(b=>b.onclick=()=>{ lire(); j.paie=b.dataset.p; dessiner(); });
+    sh.querySelector('#fTaux').oninput=majCalc; sh.querySelector('#fExtra').oninput=majCalc;
+    sh.querySelector('#addL')?.addEventListener('click',()=>{ lire(); j.lignes.push(nouvelleLigne('', ui.tache)); dessiner(); sh.querySelector('.ligne:last-child [data-f=qte]')?.focus(); });
+    sh.querySelector('#annul').onclick=fermerSheet;
+    sh.querySelector('#ok').onclick=()=>{
+      if (type==='none') delete S.jours[k];
+      else {
+        lire();
+        S.jours[k]={ type, taux:j.taux, extra:j.extra, lignes:j.lignes, note:sh.querySelector('#fNote').value.trim() };
+        if (j.paie) S.jours[k].paie=j.paie;
+      }
+      sauver(); fermerSheet(); rendre(); toast('Enregistré sur le téléphone');
+    };
+    dessiner(); majType();
+  });
+}
+
+/* =========================================================
+   Onglet 2 : Parcelles
+   ========================================================= */
+function vueParc(){
+  if (!S.taches.includes(ui.tache)) ui.tache=S.taches[0];
+  const y=ui.year, t=ui.tache, tf=tarif(t);
+  let totS=0, surfF=0, piedsReste=0, sommePc=0, nbSuivies=0, nbFinies=0;
+  let rapG={ gagne:0, potentiel:0, nb:0, inconnu:0 };
+  const cartes=S.parcelles.map(p=>{
+    const a=avancement(p,t,y), ppr=piedsParRang(p), u=a.suivi?a.unite:null;
+    const r=rapport(p,t,y);
+    if (r){ rapG.nb++; rapG.gagne+=r.gagne; if(r.potentiel!=null) rapG.potentiel+=r.potentiel; else rapG.inconnu++; }
+    if (u){ sommePc+=a.pc; nbSuivies++; if(a.pc>=1) nbFinies++; }
+    totS+=+p.surface||0; surfF+=(+p.surface||0)*a.pc; piedsReste+=a.piedsReste;
+    const infoReste = u && a.reste>0 ? [`reste ${num(a.reste,1)} ${u}`, p.surface?`≈ ${num(p.surface*(1-a.pc),2)} ha`:'', u==='rangs'&&ppr?`≈ ${num(a.reste*ppr,0)} pieds`:''].filter(Boolean).join(' · ') : '';
+    return `<div class="card">
+      <div class="row between"><div><b style="font-size:17px">${esc(nomParcelle(p))}</b>
+        <div class="small muted">${[p.cepage, p.surface?num(p.surface,2)+' ha':'', p.rangs?p.rangs+' rangs':'', p.pieds?num(p.pieds,0)+' pieds':''].filter(Boolean).map(esc).join(' · ')}</div></div>
+        ${!u?'':a.pc>=1?'<span class="done-tag">✓ Terminé</span>':`<span class="pct">${Math.round(a.pc*100)} %</span>`}</div>
+      ${u?`<div class="bar"><div style="width:${a.pc*100}%"></div></div>
+      <div class="small muted">${num(a.fait,1)} / ${num(a.total,0)} ${u} faits${infoReste?' — '+infoReste:''}</div>`
+      :`<div class="small muted" style="margin-top:6px">${a.fait?`<b style="color:var(--ink)">${num(a.fait,1)} ${a.unite} faits</b>`:'Rien de noté pour l\'instant'} · <span>ajoutez le total (Modifier) pour voir le pourcentage</span></div>`}
+      ${a.trop?`<div class="small" style="margin-top:4px;color:var(--ferie)">⚠ ${num(a.fait,0)} ${u} saisis pour ${num(a.total,0)} au total : vérifiez le total de la parcelle ou les jours saisis.</div>`:''}
+      ${r?`<div class="rapport">${esc(r.prix)}${r.propre?'':' <span class="muted">(tarif général)</span>'}<br>
+        ${r.potentiel!=null
+          ? `Rapporte <b>${eur0(r.potentiel)}</b> en tout · gagné ${eur0(r.gagne)} · reste <b>${eur0(r.reste)}</b>`
+          : `Gagné ${eur0(r.gagne)} · <span class="muted">indiquez le nombre de ${(()=>{const o=prixParcelleTache(p,t); return o&&o.rang&&!o.pied?'rangs':'pieds';})()} pour voir ce qu'elle rapporte en tout</span>`}</div>`:''}
+      <div class="row" style="margin-top:10px">
+        <button class="btn sec sm" data-add="${p.id}" style="flex:1">+ Noter du travail fait</button>
+        <button class="btn ghost sm" data-edit="${p.id}">Modifier</button>
+      </div>
+    </div>`;
+  }).join('');
+  const pcG=nbSuivies?sommePc/nbSuivies:0;
+  $('#view').innerHTML=`
+    <div class="chips">${S.taches.map(x=>`<button class="chip ${x===t?'on':''}" data-t="${esc(x)}">${esc(x)}${tarif(x).mode==='pied'?' · au pied':''}</button>`).join('')}</div>
+    ${S.parcelles.length?`
+    <div class="card">
+      <h3>${esc(t)} ${y} — tout le domaine</h3>
+      <div class="row between"><b style="font-size:24px;color:var(--main)">${Math.round(pcG*100)} %</b><span class="small muted">${totS?`${num(surfF,2)} / ${num(totS,2)} ha`:''}</span></div>
+      <div class="bar big"><div style="width:${pcG*100}%"></div></div>
+      <div class="small muted">${nbFinies} parcelle${nbFinies>1?'s':''} terminée${nbFinies>1?'s':''} sur ${nbSuivies}${piedsReste?` · ≈ ${num(piedsReste,0)} pieds restants`:''}</div>
+      ${rapG.nb?`<div class="rapport">${rapG.potentiel?`Les parcelles rapportent <b>${eur0(rapG.potentiel)}</b>${rapG.inconnu?' (connues)':''} · gagné ${eur0(rapG.gagne)} · reste <b>${eur0(Math.max(rapG.potentiel-rapG.gagne,0))}</b>`
+        :`Gagné ${eur0(rapG.gagne)} sur ces parcelles`}</div>`:''}
+    </div>${cartes}`:`<div class="card empty">Aucune parcelle pour l'instant.<br>Ajoutez vos vignes pour suivre l'avancement de la taille, des vendanges…</div>`}
+    <button class="btn" id="newP">+ Nouvelle parcelle</button>
+  `;
+  document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ ui.tache=c.dataset.t; rendre(); });
+  document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editParcelle(b.dataset.edit));
+  document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>ajoutRangs(b.dataset.add));
+  $('#newP').onclick=()=>editParcelle(null);
+}
+
+function editParcelle(id, apres){
+  const p = id ? parcelle(id) : {nom:'',cepage:'',surface:'',rangs:'',pieds:''};
+  let u = uniteParcelle(p);
+  const autre = () => u==='pieds' ? 'rangs' : 'pieds';
+  const avecDetails = p.cepage || +p.surface || +p[autre()];
+  ouvrirSheet(`
+    <h2>${id?'Modifier la parcelle':'Nouvelle parcelle'}</h2>
+    <label>Nom (facultatif)</label><input id="pNom" value="${esc(p.nom)}" placeholder="${id?'':`laissé vide : « ${nomAuto()} »`}">
+    <label>Je compte le travail en</label>
+    <div class="seg" id="pU"><button data-u="pieds">Pieds</button><button data-u="rangs">Rangs</button></div>
+    <label id="pTotLab"></label><input id="pTot" type="number" inputmode="numeric" min="0">
+    <p class="small muted" style="margin:4px 0 0">Avec le total, vous verrez le pourcentage fait. Sans total, vous verrez quand même ce qui a été fait.</p>
+    <label style="margin-top:16px">Prix sur cette parcelle (facultatif)</label>
+    <div id="prixListe"></div>
+    <button class="btn ghost sm" id="addPrix">+ Fixer des prix pour cette parcelle</button>
+    <p class="small muted" style="margin:4px 0 0" id="prixAide" hidden>Remplissez seulement ce qui vous sert. Le gain utilise le prix de ce que vous notez (pieds ou rangs) ; le forfait sert quand aucun de ces prix ne correspond, selon l'avancement.</p>
+    <p class="small muted" style="margin:4px 0 0">Sans prix ici, c'est le tarif des Réglages qui s'applique.</p>
+    <details class="plus" ${avecDetails?'open':''}>
+      <summary>Plus de détails (facultatif)</summary>
+      <label>Cépage</label><input id="pCep" value="${esc(p.cepage)}" placeholder="ex. Merlot, Chardonnay…" list="cepages">
+      <p class="small muted" style="margin:4px 0 0">La variété de raisin plantée sur la parcelle.</p>
+      <datalist id="cepages">${['Merlot','Cabernet Sauvignon','Cabernet Franc','Syrah','Grenache','Pinot Noir','Gamay','Chardonnay','Sauvignon Blanc','Chenin','Sémillon','Riesling','Gewurztraminer','Carignan','Cinsault','Mourvèdre','Malbec','Ugni Blanc','Melon de Bourgogne','Viognier'].map(c=>`<option>${c}</option>`).join('')}</datalist>
+      <label>Surface (ha)</label><input id="pSurf" type="number" inputmode="decimal" step="0.01" value="${p.surface||''}">
+      <label id="pAutreLab"></label><input id="pAutre" type="number" inputmode="numeric" min="0">
+      <p class="small muted" style="margin:4px 0 0">Avec les rangs <b>et</b> les pieds, l'application peut passer de l'un à l'autre.</p>
+    </details>
+    <div class="stack" style="margin-top:16px">
+      <button class="btn" id="ok">Enregistrer</button>
+      ${id?'<button class="btn danger" id="del">Supprimer la parcelle</button>':''}
+      <button class="btn ghost" id="annul">Annuler</button>
+    </div>
+  `, sh=>{
+    const v=s=>sh.querySelector(s);
+    const vals={ pieds:p.pieds||'', rangs:p.rangs||'' };
+    const afficher=()=>{
+      sh.querySelectorAll('#pU button').forEach(b=>b.classList.toggle('on',b.dataset.u===u));
+      v('#pTotLab').textContent = u==='pieds' ? 'Nombre total de pieds (facultatif)' : 'Nombre total de rangs (facultatif)';
+      v('#pTot').placeholder = u==='pieds' ? 'ex. 9000' : 'ex. 120';
+      v('#pTot').value = vals[u];
+      v('#pAutreLab').textContent = u==='pieds' ? 'Nombre de rangs' : 'Nombre de pieds';
+      v('#pAutre').value = vals[autre()];
+    };
+    // Prix propres à la parcelle, un par tâche
+    const prix = Object.keys(p.prix||{}).map(t=>({ t, ...(prixParcelleTache(p,t)||{}) }));
+    const lirePrix=()=>sh.querySelectorAll('.prixL').forEach(el=>{
+      const x=prix[+el.dataset.i]; x.t=el.querySelector('[data-f=t]').value;
+      for (const k of ['pied','rang','forfait']) x[k]=el.querySelector(`[data-k=${k}]`).value; });
+    const apercu=x=>{
+      vals[u]=v('#pTot').value; vals[autre()]=v('#pAutre').value;
+      const pieds=+vals.pieds||0, rangs=+vals.rangs||0, out=[];
+      if (+x.pied) out.push(pieds ? `${num(pieds,0)} pieds × ${eur(+x.pied)} = <b>${eur0(pieds*x.pied)}</b>` : `au pied : indiquez le nombre de pieds pour voir le total`);
+      if (+x.rang) out.push(rangs ? `${num(rangs,0)} rangs × ${eur(+x.rang)} = <b>${eur0(rangs*x.rang)}</b>` : `au rang : indiquez le nombre de rangs pour voir le total`);
+      if (+x.forfait) out.push(`forfait : <b>${eur0(+x.forfait)}</b>`);
+      return out.join('<br>');
+    };
+    const dessinerPrix=()=>{
+      v('#prixListe').innerHTML=prix.map((x,i)=>`<div class="prixL" data-i="${i}">
+        <div class="row"><select data-f="t" aria-label="Tâche">${optionsTaches(x.t)}</select><button class="x" data-del="${i}" aria-label="Retirer">×</button></div>
+        <div class="row" style="margin-top:2px;align-items:flex-end">
+          ${[['pied','€ / pied'],['rang','€ / rang'],['forfait','Forfait (€)']].map(([k,lab])=>`<div style="flex:1;min-width:0"><label style="margin-top:6px">${lab}</label>
+            <input data-k="${k}" type="number" inputmode="decimal" step="0.01" min="0" placeholder="—" value="${x[k]??''}" aria-label="${lab}"></div>`).join('')}
+        </div>
+        <div class="small muted" data-f="ap" style="margin-top:6px">${apercu(x)}</div></div>`).join('');
+      sh.querySelectorAll('.prixL').forEach(el=>{
+        const x=prix[+el.dataset.i], maj=()=>{ lirePrix(); el.querySelector('[data-f=ap]').innerHTML=apercu(x); };
+        el.querySelector('[data-del]').onclick=()=>{ lirePrix(); prix.splice(+el.dataset.i,1); dessinerPrix(); };
+        el.querySelectorAll('[data-k]').forEach(inp=>inp.oninput=maj);
+        el.querySelector('[data-f=t]').onchange=maj;
+      });
+      v('#prixAide').hidden = !prix.length;
+      v('#addPrix').textContent = prix.length ? '+ Des prix pour une autre tâche' : '+ Fixer des prix pour cette parcelle';
+    };
+    v('#addPrix').onclick=()=>{
+      lirePrix();
+      const t = S.taches.find(t=>!prix.some(x=>x.t===t) && t===ui.tache) || S.taches.find(t=>!prix.some(x=>x.t===t)) || ui.tache;
+      prix.push({t}); dessinerPrix();
+      sh.querySelector(`.prixL:last-child [data-k=${u==='rangs'?'rang':'pied'}]`).focus();
+    };
+    v('#pTot').addEventListener('input',()=>{ lirePrix(); sh.querySelectorAll('.prixL').forEach(el=>el.querySelector('[data-f=ap]').innerHTML=apercu(prix[+el.dataset.i])); });
+    sh.querySelectorAll('#pU button').forEach(b=>b.onclick=()=>{ vals[u]=v('#pTot').value; vals[autre()]=v('#pAutre').value; u=b.dataset.u; afficher(); lirePrix(); dessinerPrix(); });
+    afficher(); dessinerPrix();
+    v('#annul').onclick=fermerSheet;
+    v('#ok').onclick=()=>{
+      vals[u]=v('#pTot').value; vals[autre()]=v('#pAutre').value; lirePrix();
+      const nom=v('#pNom').value.trim() || (id ? p.nom || nomAuto() : nomAuto());
+      const prixData={};
+      for (const x of prix){ const o={}; for (const k of ['pied','rang','forfait']) if (+x[k]>0) o[k]=+x[k]; if (Object.keys(o).length) prixData[x.t]=o; }
+      const data={nom, unite:u, cepage:v('#pCep').value.trim(), surface:+v('#pSurf').value||0, rangs:+vals.rangs||0, pieds:+vals.pieds||0, prix:prixData};
+      if (id) Object.assign(p,data); else S.parcelles.push({id:uid(),...data});
+      sauver(); fermerSheet(); rendre(); apres?.();
+    };
+    v('#del')?.addEventListener('click',async()=>{
+      if(!await demander(`Supprimer « ${nomParcelle(p)} » ? Les jours travaillés restent, mais l'avancement de cette parcelle sera perdu.`)) return;
+      S.parcelles=S.parcelles.filter(x=>x.id!==id);
+      for (const j of Object.values(S.jours)) j.lignes=(j.lignes||[]).filter(l=>l.parcelleId!==id);
+      sauver(); fermerSheet(); rendre(); apres?.();
+    });
+  });
+}
+
+function ajoutRangs(pid){
+  const p=parcelle(pid), t=ui.tache, tf=tarif(t), ppr=piedsParRang(p);
+  let u=avancement(p,t,ui.year).unite;
+  ouvrirSheet(`
+    <h2>${esc(nomParcelle(p))} — ${esc(t)}</h2>
+    <label>Jour</label><input id="rDate" type="date" value="${aujourdhui()}">
+    <label>Combien ?</label>
+    <div class="row"><input id="rQ" type="number" inputmode="decimal" min="0">
+      <div class="seg mini" style="flex:none" id="rU"><button data-u="pieds">pieds</button><button data-u="rangs">rangs</button></div></div>
+    ${tf.mode==='pied'||prixParcelleTache(p,t)?`<div class="info" id="rGain"></div>`:''}
+    <p class="small muted" id="rInfo"></p>
+    <div class="stack" style="margin-top:12px"><button class="btn" id="ok">Ajouter</button><button class="btn ghost" id="annul">Annuler</button></div>
+  `, sh=>{
+    const v=s=>sh.querySelector(s);
+    const info=()=>{ const k=v('#rDate').value;
+      v('#rInfo').textContent = S.jours[k] ? '' : "Ce jour n'est pas encore coché : il sera ajouté comme jour travaillé."; };
+    const gain=()=>{
+      if(!v('#rGain')) return;
+      const q=+v('#rQ').value||0;
+      const essai={ ...nouvelleLigne(pid,t), unite:u, pieds:u==='pieds'?q:'', rangs:u==='rangs'?q:'' };
+      const m=montantPiece(essai);
+      v('#rGain').innerHTML = `${esc(m.libelle)} = <b>${eur(m.montant)}</b>`;
+    };
+    const unite=()=>{ sh.querySelectorAll('#rU button').forEach(b=>b.classList.toggle('on',b.dataset.u===u)); v('#rQ').placeholder=u==='pieds'?'ex. 450':'ex. 12'; gain(); };
+    sh.querySelectorAll('#rU button').forEach(b=>b.onclick=()=>{ u=b.dataset.u; unite(); });
+    v('#rQ').oninput=gain; v('#rDate').onchange=info; info(); unite();
+    setTimeout(()=>v('#rQ').focus(),250);
+    v('#annul').onclick=fermerSheet;
+    v('#ok').onclick=()=>{
+      const k=v('#rDate').value, q=+v('#rQ').value;
+      if(!k||!q) return v('#rQ').focus();
+      const j=S.jours[k] ||= nouveauJour(); j.lignes ||= [];
+      const l=j.lignes.find(l=>l.parcelleId===pid && l.tache===t && uniteLigne(l)===u);
+      if (l) l[u]=(+l[u]||0)+q;
+      else j.lignes.push({...nouvelleLigne(pid,t), unite:u, [u]:q});
+      sauver(); fermerSheet(); rendre(); toast(`+${num(q,1)} ${u}`);
+    };
+  });
+}
+
+/* =========================================================
+   Onglet 3 : Gains
+   ========================================================= */
+function vueGains(){
+  const y=ui.year, J=joursAnnee(y);
+  const parMois=Array(12).fill(0); let nbJ=0, nbD=0, total=0, totPieds=0, totPiedsE=0;
+  const parTache={}, parParc={};
+  const ajoute=(o,k,v)=>{ if(v) o[k]=(o[k]||0)+v; };
+  for (const [k,j] of J){
+    const g=detailGain(j), m=+k.slice(5,7)-1;
+    parMois[m]+=g.total; total+=g.total; j.type==='half'?nbD++:nbJ++;
+    if (g.jour){
+      if (!g.jourLignes.length) ajoute(parTache,'Non précisé',g.jour);
+      for (const l of g.jourLignes){ ajoute(parTache,l.tache,g.jour/g.jourLignes.length); ajoute(parParc,(l.parcelleId?nomParcelle(parcelle(l.parcelleId)):'Sans parcelle'),g.jour/g.jourLignes.length); }
+    }
+    for (const x of g.pieces){ ajoute(parTache,x.l.tache+' (au pied)',x.montant); ajoute(parParc,(x.l.parcelleId?nomParcelle(parcelle(x.l.parcelleId)):'Sans parcelle'),x.montant); totPieds+=x.pieds; totPiedsE+=x.montant; }
+    ajoute(parTache,'Primes / ajustements',g.extra);
+  }
+  const eqJ=nbJ+nbD*S.settings.demi/100, max=Math.max(...parMois,1);
+  const sel_=ui.moisSel ?? (y===now.getFullYear()?now.getMonth():parMois.reduce((a,v,i)=>v>parMois[a]?i:a,0));
+  const obj=+S.settings.objectif||0;
+  const liste=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<div class="it"><span>${esc(n)}</span><b>${eur0(v)}</b></div>`).join('')
+    || '<p class="small muted">Notez les travaux du jour (onglet Jours → Détail) pour voir cette répartition.</p>';
+  $('#view').innerHTML=`
+    <div class="card hero">
+      <div class="muted small">Total gagné en ${y}</div>
+      <div class="big">${eur(total)}</div>
+      <div class="muted small">${nbJ} journée${nbJ>1?'s':''} + ${nbD} demi-journée${nbD>1?'s':''} · soit ${num(eqJ)} jours</div>
+      ${totPieds?`<div class="muted small">dont ${eur0(totPiedsE)} au pied (${num(totPieds,0)} pieds)</div>`:''}
+      ${obj?`<div class="bar" style="background:rgba(255,255,255,.25)"><div style="width:${Math.min(total/obj,1)*100}%;background:#fff"></div></div>
+        <div class="muted small">${Math.round(total/obj*100)} % de l'objectif (${eur0(obj)}) · reste ${eur0(Math.max(obj-total,0))}</div>`:''}
+    </div>
+    <div class="card">
+      <h3>Gains par mois</h3>
+      <div class="row between small" style="margin-bottom:2px"><b style="text-transform:capitalize">${MOIS[sel_]}</b><b>${eur(parMois[sel_])}</b></div>
+      <div class="chart" role="img" aria-label="Gains par mois en ${y}">
+        ${parMois.map((v,i)=>`<button class="col ${i===sel_?'sel':''}" data-m="${i}" aria-label="${MOIS[i]} : ${eur0(v)}">
+          ${i===sel_&&v?`<span class="v" style="bottom:calc(${v/max*100}% + 3px)">${eur0(v)}</span>`:''}
+          <div class="b" style="height:${v/max*100}%"></div></button>`).join('')}
+      </div>
+      <div class="xlab">${MOIS_C.map(x=>`<span>${x}</span>`).join('')}</div>
+      <p class="small muted" style="margin:8px 0 0">Touchez un mois pour voir son montant. Moyenne : ${eur0(total/Math.max(1,parMois.filter(v=>v).length))} par mois travaillé.</p>
+    </div>
+    <div class="card list"><h3>Par tâche</h3>${liste(parTache)}</div>
+    <div class="card list"><h3>Par parcelle</h3>${liste(parParc)}</div>
+    <button class="btn sec" id="voirMois">Ouvrir ${MOIS[sel_]} dans le calendrier</button>
+  `;
+  document.querySelectorAll('.col').forEach(c=>c.onclick=()=>{ ui.moisSel=+c.dataset.m; rendre(); });
+  $('#voirMois').onclick=()=>{ ui.month=sel_; ui.tab='cal'; rendre(); };
+}
+
+/* =========================================================
+   Tarifs par tâche (réutilisé dans l'accueil et les réglages)
+   ========================================================= */
+function tarifsHTML(){
+  return S.taches.map(t=>{ const tf=tarif(t); return `<div class="tarif" data-t="${esc(t)}"><span>${esc(t)}</span>
+    <div class="seg mini"><button data-m="jour" class="${tf.mode!=='pied'?'on':''}">Journée</button><button data-m="pied" class="${tf.mode==='pied'?'on':''}">Au pied</button></div>
+    <input class="prix" type="number" step="0.01" min="0" inputmode="decimal" value="${tf.prix||''}" placeholder="€/pied" aria-label="Prix par pied pour ${esc(t)}" ${tf.mode==='pied'?'':'hidden'}></div>`; }).join('');
+}
+function brancherTarifs(root, apres){
+  root.querySelectorAll('.tarif').forEach(el=>{
+    const t=el.dataset.t, inp=el.querySelector('.prix');
+    el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{
+      const tf=S.tarifs[t]={...tarif(t), mode:b.dataset.m};
+      if (tf.mode==='pied' && !tf.prix) tf.prix=PRIX_DEF[t]||0;
+      el.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x===b));
+      inp.hidden=tf.mode!=='pied'; inp.value=tf.prix||''; if(tf.mode==='pied'&&!tf.prix) inp.focus();
+      apres&&apres();
+    });
+    inp.onchange=()=>{ S.tarifs[t]={...tarif(t), prix:+inp.value||0}; apres&&apres(); };
+  });
+}
+
+/* =========================================================
+   Onglet 4 : Réglages
+   ========================================================= */
+function vueRegl(){
+  const st=S.settings, th=localStorage.getItem('cv-theme')||'auto';
+  $('#view').innerHTML=`
+    <div class="card">
+      <h3>Comment je suis payé</h3>
+      <div class="seg" id="modeP">
+        <button data-mp="jour" class="${st.mode==='jour'?'on':''}">À la journée</button>
+        <button data-mp="tache" class="${st.mode==='tache'?'on':''}">Au pied</button>
+        <button data-mp="mixte" class="${st.mode==='mixte'?'on':''}">Les deux</button>
+      </div>
+      <p class="small muted" style="margin:8px 0 0">${st.mode==='tache'?"Ce sont les pieds faits qui comptent. Un jour coché sans travail noté ne rapporte rien."
+        :st.mode==='mixte'?'Les tâches réglées « au pied » ci-dessous sont payées au pied, les autres à la journée.'
+        :'Chaque jour coché rapporte le taux journalier.'}
+        Pour un jour payé autrement, changez-le dans le détail du jour (appui long sur la date).</p>
+      <label>Taux journalier (€)</label><input id="sTaux" type="number" inputmode="decimal" value="${st.taux}">
+      <div ${st.mode==='jour'?'hidden':''}>
+        <h3 style="margin-top:16px">Tâches payées au pied</h3>
+        <div id="tarifs">${tarifsHTML()}</div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Apparence</h3>
+      <div class="seg" id="theme">
+        <button data-th="auto" class="${th==='auto'?'on':''}">Automatique</button>
+        <button data-th="clair" class="${th==='clair'?'on':''}">☀ Clair</button>
+        <button data-th="sombre" class="${th==='sombre'?'on':''}">☾ Sombre</button>
+      </div>
+      <p class="small muted" style="margin:8px 0 0">« Automatique » suit le réglage du téléphone.</p>
+    </div>
+    <div class="card stack">
+      <h3>Confidentialité</h3>
+      <p class="small" style="margin:0">Vos informations restent <b>uniquement sur ce téléphone</b>. Rien n'est envoyé sur internet, et tout est enregistré même sans connexion.</p>
+    </div>
+    <div class="card stack">
+      <h3>Sauvegarde</h3>
+      <p class="small muted" style="margin:0">Si le téléphone est perdu ou changé, les données partent avec lui. Exportez une sauvegarde de temps en temps et gardez-la en lieu sûr.</p>
+      <button class="btn sec" id="exp">Exporter une sauvegarde</button>
+      <button class="btn ghost" id="imp">Importer une sauvegarde</button>
+      <input type="file" id="impF" accept="application/json,.json" hidden>
+    </div>
+    <div class="card stack">
+      <h3>Application</h3>
+      ${estInstallee()
+        ? `<div class="info">✓ L'application est installée sur ce téléphone. Elle fonctionne sans réseau, même au milieu des vignes.</div>`
+        : `<p class="small muted" style="margin:0">Installez-la sur l'écran d'accueil pour l'ouvrir comme n'importe quelle application, sans passer par le navigateur.</p>
+           <button class="btn" id="instGuide">Installer sur l'écran d'accueil</button>`}
+      <button class="btn sec" id="revoir">Revoir la visite de l'application</button>
+      <button class="btn ghost" id="quoiNeuf">Quoi de neuf ?</button>
+      <button class="btn ghost" id="partager">Envoyer l'application à un proche</button>
+      <p class="small muted" style="margin:0">Seul le lien est envoyé, jamais vos données.</p>
+    </div>
+    <details class="card plus">
+      <summary>Plus de réglages</summary>
+      <label>Une demi-journée vaut (% d'une journée)</label><input id="sDemi" type="number" inputmode="numeric" value="${st.demi}">
+      <label>Objectif de gain annuel (€, facultatif)</label><input id="sObj" type="number" inputmode="decimal" value="${st.objectif||''}" placeholder="ex. 18000">
+      <p class="small muted">Un nouveau taux ou prix s'applique aux saisies suivantes. Les jours déjà enregistrés gardent le leur.</p>
+      <button class="btn ghost sm" id="appTaux">Appliquer le taux journalier à tous les jours de ${ui.year}</button>
+      <h3 style="margin-top:18px">Liste des tâches</h3>
+      <div class="list">${S.taches.map((t,i)=>`<div class="it"><span>${esc(t)}</span><button class="x" data-dt="${i}" aria-label="Supprimer">×</button></div>`).join('')}</div>
+      <div class="row" style="margin-top:8px"><input id="newT" placeholder="Nouvelle tâche (ex. Plantation)"><button class="btn sm" id="addT">Ajouter</button></div>
+      <h3 style="margin-top:18px">Calendrier</h3>
+      <label class="row" style="color:var(--ink);font-size:15px;margin:0;font-weight:500"><input type="checkbox" id="sAls" ${st.alsace?'checked':''} style="width:auto">
+        Jours fériés d'Alsace-Moselle (Vendredi saint, 26 décembre)</label>
+      <button class="btn danger" id="raz" style="margin-top:18px">Effacer toutes les données</button>
+    </details>
+    <p class="small muted" style="text-align:center">Carnet du Vigneron — version ${APP_VERSION}</p>
+  `;
+  $('#instGuide')?.addEventListener('click',installer);
+  $('#partager').onclick=partagerApp;
+  $('#revoir').onclick=ouvrirVisite;
+  $('#quoiNeuf').onclick=()=>afficherNouveautes(NOUVEAUTES.slice(0,3));
+  document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{ localStorage.setItem('cv-theme',b.dataset.th); appliquerTheme(); rendre(); });
+  document.querySelectorAll('[data-mp]').forEach(b=>b.onclick=()=>{ st.mode=b.dataset.mp; if(st.mode!=='jour') preRemplirTaille(); sauver(); rendre(); });
+  const champ=(id,f)=>$(id).onchange=e=>{ st[f]=+e.target.value||0; sauver(); toast('Réglage enregistré'); };
+  champ('#sTaux','taux'); champ('#sDemi','demi'); champ('#sObj','objectif');
+  brancherTarifs($('#tarifs'), ()=>{ sauver(); toast('Tarif enregistré'); });
+  $('#sAls').onchange=e=>{ st.alsace=e.target.checked; sauver(); toast('Réglage enregistré'); };
+  $('#appTaux').onclick=async()=>{
+    const J=joursAnnee(ui.year);
+    if(!await demander(`Mettre ${eur(st.taux)} comme taux sur les ${J.length} jours de ${ui.year} ?`)) return;
+    J.forEach(([,j])=>j.taux=st.taux); sauver(); toast('Taux appliqué');
+  };
+  document.querySelectorAll('[data-dt]').forEach(b=>b.onclick=async()=>{
+    const t=S.taches[+b.dataset.dt];
+    if(!await demander(`Retirer la tâche « ${t} » de la liste ? (les travaux déjà notés sont conservés)`)) return;
+    S.taches.splice(+b.dataset.dt,1); sauver(); rendre();
+  });
+  $('#addT').onclick=()=>{ const v=$('#newT').value.trim(); if(v && !S.taches.includes(v)){ S.taches.push(v); sauver(); rendre(); } };
+  $('#exp').onclick=()=>{
+    const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download=`carnet-vigneron-${aujourdhui()}.json`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  };
+  $('#imp').onclick=()=>$('#impF').click();
+  $('#impF').onchange=async e=>{
+    const f=e.target.files[0]; if(!f) return;
+    try{
+      const d=JSON.parse(await f.text());
+      if(!d.jours||!d.parcelles) throw 0;
+      if(!await demander('Remplacer les données actuelles par cette sauvegarde ?')) return;
+      S=normaliser(d); S.settings.setupDone=true; await sauver(); rendre(); toast('Sauvegarde importée');
+    }catch{ informer("Ce fichier n'est pas une sauvegarde valide."); }
+  };
+  $('#raz').onclick=async()=>{
+    if(!await demander('Effacer définitivement tous les jours, parcelles et réglages de ce téléphone ?')) return;
+    await fileEcriture; localStorage.removeItem(KEY); S=null; cle=null; ecranAccueil();
+  };
+}
+function preRemplirTaille(){
+  if (!Object.values(S.tarifs).some(t=>t.mode==='pied')) S.tarifs['Taille']={mode:'pied', prix:PRIX_DEF['Taille']};
+}
+
+/* =========================================================
+   Visite de l'application (tutoriel), utilisée dans le guide et depuis les Réglages
+   ========================================================= */
+const VISITE = [
+  { titre:'Jours : cochez vos journées', mock:()=>`
+      <div class="mock-cal">
+        ${[['1','full','110 €',1],['2','half','55 €'],['3','full','68 €',1],['4',''],['5','ferie'],['6','we'],['7','we']].map(([n,c,g,tr])=>
+          `<div class="day ${c}"><span class="n">${n}</span>${g?`<span class="g">${g}</span>`:''}${tr?'<i class="tr"></i>':''}${c==='ferie'?'<i class="fe">★</i>':''}</div>`).join('')}
+      </div>`,
+    points:[
+      "Touchez un jour pour le cocher : <b>journée → ½ journée → non travaillé</b>.",
+      "<b>Appui long</b> sur un jour (ou le mode « Détail du jour ») pour noter la tâche, les pieds ou rangs faits, une prime, une remarque.",
+      "Le gain s'affiche dans chaque case, les jours fériés ont une <b style=\"color:var(--ferie)\">★</b>, et la liste du mois est juste en dessous."] },
+  { titre:"Parcelles : suivez l'avancement", mock:()=>`
+      <div class="card" style="margin:0;text-align:left">
+        <div class="row between"><b>Les Grands Champs</b><span class="pct">38 %</span></div>
+        <div class="bar"><div style="width:38%"></div></div>
+        <div class="small muted">1 500 / 4 000 pieds faits — reste 2 500 pieds</div>
+        <div class="rapport">0,15 € / pied<br>Rapporte <b>600 €</b> en tout · gagné 225 € · reste <b>375 €</b></div>
+      </div>`,
+    points:[
+      "Choisissez la tâche en haut de l'onglet (taille, liage, vendanges…).",
+      "« <b>+ Noter du travail fait</b> » ajoute les pieds ou les rangs du jour : le pourcentage avance tout seul.",
+      "Fixez des <b>prix propres à chaque parcelle</b> (au pied, au rang, forfait) et voyez ce qu'elle rapporte et ce qui reste à gagner."] },
+  { titre:'Gains : tout est calculé', mock:()=>`
+      <div class="card hero" style="margin:0;text-align:left">
+        <div class="muted small">Total gagné cette année</div><div class="big" style="font-size:28px">2 655,00 €</div>
+        <div class="mock-bars">${[20,35,0,0,10,15,30,25,60,80,95,45].map(h=>`<i style="height:${h}%"></i>`).join('')}</div>
+      </div>`,
+    points:[
+      "Le total de l'année, le nombre de journées et ce qui a été gagné au pied.",
+      "Un graphique <b>mois par mois</b> : touchez un mois pour voir son montant.",
+      "La répartition <b>par tâche</b> et <b>par parcelle</b>, et un objectif annuel si vous le souhaitez."] },
+  { titre:'Réglages : à votre façon', mock:()=>`
+      <div class="mock-icones"><span>💶<small>Paiement</small></span><span>☾<small>Thème</small></span><span>💾<small>Sauvegarde</small></span></div>`,
+    points:[
+      "Changez le mode de paiement, le taux journalier et les prix au pied quand vous voulez.",
+      "Mode clair ou sombre, liste des tâches, jours fériés d'Alsace-Moselle.",
+      "Exportez une <b>sauvegarde</b> de temps en temps : si le téléphone est perdu ou changé, vous la réimportez."] },
+  { titre:'Bon à savoir', mock:()=>`<div class="mock-icones"><span>📱<small>Sur le téléphone</small></span><span>📶<small>Sans réseau</small></span><span>✋<small>Tout facultatif</small></span></div>`,
+    points:[
+      "Tout reste <b>sur ce téléphone</b>, même sans réseau. Rien n'est envoyé sur internet.",
+      "Presque tout est <b>facultatif</b> : remplissez seulement ce qui vous sert.",
+      "Vous pourrez <b>revoir cette visite</b> à tout moment dans Réglages."] },
+];
+function visiteHTML(i){
+  const s=VISITE[i];
+  return `<div class="slide">
+    <div class="mock">${s.mock()}</div>
+    <h2 style="text-align:center;margin:14px 0 8px">${s.titre}</h2>
+    <ul class="points">${s.points.map(p=>`<li>${p}</li>`).join('')}</ul>
+    <div class="vdots">${VISITE.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div>
+  </div>`;
+}
+// Branche la visite dans un conteneur ; fin() est appelé après la dernière diapositive
+function brancherVisite(zone, fin, libFin){
+  let i=0;
+  const dessiner=()=>{
+    zone.innerHTML = visiteHTML(i) + `<div class="row" style="margin-top:14px">
+      <button class="btn ghost" id="vPrec" style="flex:1" ${i===0?'disabled':''}>Précédent</button>
+      <button class="btn" id="vSuiv" style="flex:1">${i<VISITE.length-1?'Suivant':libFin}</button></div>`;
+    zone.querySelector('#vPrec').onclick=()=>{ if(i>0){ i--; dessiner(); } };
+    zone.querySelector('#vSuiv').onclick=()=>{ if(i<VISITE.length-1){ i++; dessiner(); } else fin(); };
+  };
+  // glisser le doigt pour changer de diapositive
+  let x0=null;
+  zone.addEventListener('touchstart',e=>{ x0=e.touches[0].clientX; },{passive:true});
+  zone.addEventListener('touchend',e=>{
+    if (x0==null) return; const dx=e.changedTouches[0].clientX-x0; x0=null;
+    if (dx<-50 && i<VISITE.length-1){ i++; dessiner(); } else if (dx>50 && i>0){ i--; dessiner(); }
+  });
+  dessiner();
+}
+function ouvrirVisite(){
+  const el=document.createElement('div'); el.className='plein'; el.id='visite';
+  el.innerHTML=`<div class="guide-haut"><span class="small muted">Visite de l'application</span><button class="lien" id="vFerme" style="margin:0">Fermer</button></div><div id="vZone"></div>`;
+  document.body.appendChild(el);
+  const fermer=()=>el.remove();
+  el.querySelector('#vFerme').onclick=fermer;
+  brancherVisite(el.querySelector('#vZone'), fermer, 'Terminer');
+}
+
+/* =========================================================
+   Guide de démarrage (première ouverture)
+   Chaque étape peut être passée ; tout reste modifiable ensuite.
+   ========================================================= */
+function ecranAccueil(){
+  S = S || defaut();
+  const el=document.createElement('div'); el.className='plein'; el.id='accueil';
+  document.body.appendChild(el);
+  let etape=0;
+  const NB=4;                                     // étapes 1 à 4 après l'accueil
+  const NOMS=['','Paiement','Parcelles','Visite','Prêt'];
+  const haut=()=>`<div class="guide-haut">
+      <span class="small muted">Étape ${etape} sur ${NB} · ${NOMS[etape]}</span>
+      ${etape<NB?'<button class="lien" id="passer" style="margin:0">Passer cette étape</button>':''}
+    </div>
+    <div class="etapes">${Array.from({length:NB},(_,i)=>`<i class="${i<etape?'on':''}"></i>`).join('')}</div>`;
+  const bas=(lib='Continuer')=>`<button class="btn" id="suiv" style="margin-top:6px">${lib}</button><button class="lien" id="prec">Retour</button>`;
+  const modeTexte=m=>({jour:'À la journée', tache:'À la tâche (au pied)', mixte:'À la journée et au pied'})[m];
+
+  const finir=async()=>{ S.settings.setupDone=true; await sauver(); el.remove(); lancer(); toast('Bienvenue dans votre carnet !'); };
+  const aller=n=>{ etape=n; el.scrollTop=0; dessiner(); };
+
+  const dessiner=()=>{
+    const st=S.settings;
+    // 0 — Accueil : ce que fait l'application
+    if (etape===0) el.innerHTML=`
+      <img class="logo" src="icon.svg" alt="">
+      <h1>Carnet du Vigneron</h1>
+      <p class="sous">Vos jours travaillés, vos gains et l'avancement de vos parcelles, dans la poche.</p>
+      <div class="card">
+        <h3>Ce que fait l'application</h3>
+        <div class="feat"><span>📅</span><div><b>Cocher vos jours travaillés</b><br><span class="small muted">Journée ou demi-journée, avec le gain de chaque jour.</span></div></div>
+        <div class="feat"><span>🍇</span><div><b>Suivre vos parcelles</b><br><span class="small muted">Taille, liage, vendanges… le pourcentage fait et ce qui reste.</span></div></div>
+        <div class="feat"><span>💶</span><div><b>Calculer ce que vous gagnez</b><br><span class="small muted">À la journée, au pied, au rang ou au forfait, mois par mois.</span></div></div>
+        <div class="feat"><span>📱</span><div><b>Tout garder sur votre téléphone</b><br><span class="small muted">Même sans réseau. Rien n'est envoyé sur internet.</span></div></div>
+      </div>
+      ${estMobile && !estInstallee() ? `
+      <div class="card">
+        <p style="margin:0 0 8px"><b>Conseil : installez d'abord l'application</b></p>
+        <p class="small muted" style="margin:0 0 10px">Ajoutez-la à l'écran d'accueil pour l'ouvrir comme vos autres applications.${estIOS?" Sur iPhone, faites-le <b>avant</b> de commencer : ce qui est saisi dans Safari n'apparaît pas dans l'application installée.":''}</p>
+        <button class="btn sec" id="accInst">Installer sur l'écran d'accueil</button>
+      </div>`:''}
+      <p class="small muted" style="text-align:center">Le guide prend environ 2 minutes. Chaque étape peut être passée.</p>
+      <button class="btn" id="suiv">Commencer le guide</button>
+      <button class="lien" id="toutPasser">Passer le guide et aller directement au carnet</button>`;
+
+    // 1 — Paiement
+    if (etape===1) el.innerHTML=`${haut()}
+      <h1>Comment êtes-vous payé ?</h1>
+      <p class="sous">Cela sert à calculer vos gains. Vous pourrez le changer dans les Réglages.</p>
+      <button class="choix ${st.mode==='jour'?'on':''}" data-mp="jour"><b>À la journée</b><span>Un montant fixe par jour travaillé.</span></button>
+      <button class="choix ${st.mode==='tache'?'on':''}" data-mp="tache"><b>À la tâche (au pied)</b><span>Par exemple la taille payée 0,15 € le pied.</span></button>
+      <button class="choix ${st.mode==='mixte'?'on':''}" data-mp="mixte"><b>Les deux</b><span>Certaines tâches au pied, les autres à la journée.</span></button>
+      <div class="card">
+        <label style="margin-top:0">Taux journalier (€)${st.mode==='tache'?' — pour les jours éventuellement payés à la journée':''}</label>
+        <input id="aTaux" type="number" inputmode="decimal" value="${st.taux}">
+        ${st.mode!=='jour'?`<h3 style="margin-top:16px">Tâches payées au pied</h3><div id="tarifs">${tarifsHTML()}</div>`:''}
+      </div>
+      ${bas()}`;
+
+    // 2 — Parcelles
+    if (etape===2) el.innerHTML=`${haut()}
+      <h1>Vos parcelles</h1>
+      <p class="sous">Ajoutez les parcelles où vous travaillez pour suivre l'avancement et ce qu'elles rapportent. Vous pourrez en ajouter d'autres plus tard.</p>
+      <div class="card list">
+        ${S.parcelles.length ? S.parcelles.map(p=>{
+            const tot=totalSuivi(p), prixTxt=Object.keys(p.prix||{}).map(t=>`${t} : ${prixTexte(prixParcelleTache(p,t)||{})}`).filter(x=>!x.endsWith(': ')).join(' · ');
+            return `<div class="it"><div style="min-width:0"><b>${esc(nomParcelle(p))}</b><br>
+              <span class="small muted">${tot.total?`${num(tot.total,0)} ${tot.unite}`:'sans total'}${prixTxt?' · '+esc(prixTxt):''}</span></div>
+              <button class="btn ghost sm" data-modif="${p.id}">Modifier</button></div>`; }).join('')
+          : `<p class="small muted" style="margin:0">Aucune parcelle pour l'instant.</p>`}
+      </div>
+      <button class="btn sec" id="addP">+ Ajouter une parcelle</button>
+      <div class="info">Rien n'est obligatoire : une parcelle peut n'avoir ni nom (elle s'appellera « Parcelle 1 »), ni total, ni prix. Avec le total, vous verrez le pourcentage fait ; avec un prix, ce qu'elle rapporte.</div>
+      ${bas(S.parcelles.length?'Continuer':'Continuer sans parcelle')}`;
+
+    // 3 — Visite
+    if (etape===3){ el.innerHTML=`${haut()}<div id="vZone"></div><button class="lien" id="prec">Retour</button>`;
+      brancherVisite(el.querySelector('#vZone'), ()=>aller(4), 'Continuer'); }
+
+    // 4 — Récapitulatif
+    if (etape===4){
+      const piedT=Object.entries(S.tarifs).filter(([,t])=>t.mode==='pied').map(([n,t])=>`${n} ${eur(t.prix)}/pied`);
+      el.innerHTML=`${haut()}
+      <h1>Tout est prêt !</h1>
+      <p class="sous">Voici ce que vous avez réglé. Tout reste modifiable.</p>
+      <div class="card list">
+        <div class="it"><span>Paiement</span><b>${modeTexte(st.mode)}</b></div>
+        <div class="it"><span>Taux journalier</span><b>${eur(st.taux)}</b></div>
+        ${st.mode!=='jour'?`<div class="it"><span>Au pied</span><b style="text-align:right">${piedT.length?esc(piedT.join(', ')):'aucune tâche'}</b></div>`:''}
+        <div class="it"><span>Parcelles</span><b>${S.parcelles.length||'aucune pour l\'instant'}</b></div>
+      </div>
+      <div class="card">
+        <h3>Pour commencer</h3>
+        <div class="feat"><span>1</span><div>Dans <b>Jours</b>, touchez la date d'aujourd'hui pour la cocher.</div></div>
+        <div class="feat"><span>2</span><div>Appui long sur le jour pour noter ce que vous avez fait (pieds, rangs, parcelle).</div></div>
+        <div class="feat"><span>3</span><div>Regardez vos totaux dans <b>Gains</b> et l'avancement dans <b>Parcelles</b>.</div></div>
+      </div>
+      <button class="btn" id="suiv">Ouvrir mon carnet</button>
+      <button class="lien" id="prec">Retour</button>`;
+    }
+
+    // Branchements
+    const v=s=>el.querySelector(s);
+    v('#prec')?.addEventListener('click',()=>aller(etape-1));
+    v('#passer')?.addEventListener('click',()=>aller(etape+1));
+    v('#toutPasser')?.addEventListener('click',finir);
+    v('#accInst')?.addEventListener('click',installer);
+    el.querySelectorAll('[data-mp]').forEach(b=>b.onclick=()=>{
+      st.taux=+v('#aTaux').value||st.taux; st.mode=b.dataset.mp;
+      if (st.mode==='jour') S.tarifs={}; else preRemplirTaille();
+      dessiner();
+    });
+    if (v('#tarifs')) brancherTarifs(v('#tarifs'));
+    v('#addP')?.addEventListener('click',()=>editParcelle(null, dessiner));
+    el.querySelectorAll('[data-modif]').forEach(b=>b.onclick=()=>editParcelle(b.dataset.modif, dessiner));
+    const suiv=v('#suiv');
+    if (suiv) suiv.onclick=async()=>{
+      if (etape===1) st.taux=+v('#aTaux').value||0;
+      if (etape>=1) await sauver();          // on garde ce qui est rempli, même si on quitte en route
+      if (etape===NB) return finir();
+      aller(etape+1);
+    };
+  };
+  dessiner();
+}
+
+/* =========================================================
+   Écran de verrouillage
+   ========================================================= */
+function ecranVerrou(){
+  if ($('#verrou')) return;
+  const r=lireBrut(), L=r.pinLen||4;
+  const el=document.createElement('div'); el.className='plein'; el.id='verrou';
+  el.innerHTML=`
+    <img class="logo" src="icon.svg" alt="" style="margin-top:30px">
+    <h1>Carnet du Vigneron</h1>
+    <p class="sous" id="vMsg">Entrez votre code</p>
+    <div class="dots" id="dots">${'<i></i>'.repeat(L)}</div>
+    <div class="pad">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(x=>`<button class="${x===''?'vide':''}" data-k="${x}" ${x==='⌫'?'aria-label="Effacer"':''}>${x}</button>`).join('')}</div>
+    <button class="lien" id="oubli">Code oublié ?</button>`;
+  document.body.appendChild(el);
+  let saisie='', occupe=false, essais=0;
+  const maj=()=>el.querySelectorAll('#dots i').forEach((d,i)=>d.classList.toggle('on',i<saisie.length));
+  const touche=async k=>{
+    if (occupe) return;
+    if (k==='⌫'){ saisie=saisie.slice(0,-1); maj(); return; }
+    if (saisie.length>=L) return;
+    saisie+=k; maj();
+    if (saisie.length===L){
+      occupe=true; el.querySelector('#vMsg').textContent='Ouverture…';
+      const ok=await essayerCode(saisie);
+      if (ok){ await retirerCode(); document.removeEventListener('keydown',clavier); el.remove(); lancer(); toast('Code retiré : il ne sera plus demandé'); return; }
+      essais++; saisie=''; maj();
+      const dots=el.querySelector('#dots'); dots.classList.remove('err'); void dots.offsetWidth; dots.classList.add('err');
+      if (essais>=5){
+        let s=30; el.querySelector('#vMsg').textContent=`Trop d'essais. Patientez ${s} s`;
+        const it=setInterval(()=>{ s--; el.querySelector('#vMsg').textContent=`Trop d'essais. Patientez ${s} s`; if(s<=0){ clearInterval(it); essais=0; occupe=false; el.querySelector('#vMsg').textContent='Entrez votre code'; } },1000);
+      } else { el.querySelector('#vMsg').textContent='Code incorrect'; occupe=false; }
+    }
+  };
+  const clavier=e=>{ if(/^\d$/.test(e.key)) touche(e.key); else if(e.key==='Backspace') touche('⌫'); };
+  document.addEventListener('keydown',clavier);
+  el.querySelectorAll('.pad button').forEach(b=>b.onclick=()=>touche(b.dataset.k));
+  el.querySelector('#oubli').onclick=async()=>{
+    if(!await demander("Sans le code, les données chiffrées ne peuvent pas être lues.\n\nVoulez-vous TOUT EFFACER et recommencer à zéro ? (Vous pourrez ensuite importer une sauvegarde exportée.)")) return;
+    if(!await demander('Dernière confirmation : effacer définitivement toutes les données de ce téléphone ?')) return;
+    localStorage.removeItem(KEY); document.removeEventListener('keydown',clavier); el.remove(); ecranAccueil();
+  };
+}
+
+/* =========================================================
+   Installation sur l'écran d'accueil (iPhone et Android, sans store)
+   ========================================================= */
+const UA = navigator.userAgent;
+const estIOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+const estAndroid = /Android/.test(UA);
+const estMobile = estIOS || estAndroid;
+const estInstallee = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
+const lienApp = () => location.href.split('#')[0].split('?')[0].replace(/index\.html$/,'');
+let invite = null;  // proposition d'installation d'Android/Chrome, gardée pour notre bouton
+addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); invite=e; });
+addEventListener('appinstalled', ()=>{ invite=null; $('#bandeauInstall').hidden=true; fermerSheet(); toast("Application installée sur l'écran d'accueil"); });
+
+const ICONE_PARTAGE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Partager"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>`;
+const etapeGuide = (n, html) => `<div class="etape"><b class="num">${n}</b><div>${html}</div></div>`;
+
+async function installer(){
+  if (invite){
+    invite.prompt();
+    const { outcome } = await invite.userChoice;
+    invite = null;
+    if (outcome==='accepted') return;
+  }
+  guideInstallation();
+}
+function guideInstallation(){
+  const ios = `
+    <h3 style="margin-top:6px">iPhone / iPad</h3>
+    ${etapeGuide(1, `Ouvrez ce lien avec <b>Safari</b> (la boussole bleue).`)}
+    ${etapeGuide(2, `Touchez le bouton <b>Partager</b> ${ICONE_PARTAGE} en bas de l'écran.`)}
+    ${etapeGuide(3, `Faites défiler et choisissez <b>« Sur l'écran d'accueil »</b>.`)}
+    ${etapeGuide(4, `Touchez <b>« Ajouter »</b>. L'icône <b>Vigneron</b> apparaît avec vos autres applications.`)}
+    <div class="info"><b>Important sur iPhone :</b> ouvrez ensuite toujours l'application depuis son icône. Ce qui est saisi dans Safari reste dans Safari et n'apparaît pas dans l'application installée.</div>`;
+  const android = `
+    <h3 style="margin-top:6px">Android (Samsung, Xiaomi, Pixel…)</h3>
+    ${etapeGuide(1, `Ouvrez ce lien avec <b>Chrome</b> ou <b>Samsung Internet</b>.`)}
+    ${etapeGuide(2, `<b>Chrome</b> : menu <b>⋮</b> en haut à droite → <b>« Installer l'application »</b> (ou « Ajouter à l'écran d'accueil »).<br>
+      <b>Samsung Internet</b> : menu <b>≡</b> en bas → <b>« Ajouter la page à »</b> → <b>« Écran d'accueil »</b>.`)}
+    ${etapeGuide(3, `Confirmez. L'icône <b>Vigneron</b> apparaît avec vos autres applications.`)}`;
+  const intro = estMobile ? '' : `<div class="info">Vous êtes sur un ordinateur. Envoyez ce lien sur le téléphone (SMS, WhatsApp, e-mail…), ouvrez-le là-bas puis suivez les étapes :<br><b style="word-break:break-all">${esc(lienApp())}</b></div>`;
+  ouvrirSheet(`
+    <h2>Installer sur l'écran d'accueil</h2>
+    <p class="small muted" style="margin-top:0">Une seule fois, ensuite l'application s'ouvre depuis son icône, comme les autres : plein écran, sans navigateur, et même sans réseau.</p>
+    ${invite?`<button class="btn" id="instNow" style="margin-bottom:8px">Installer maintenant</button>`:''}
+    ${intro}
+    ${estIOS ? ios : estAndroid ? android : ios + android}
+    <div class="stack" style="margin-top:14px">
+      ${estMobile?'':'<button class="btn sec" id="instPart">Envoyer le lien</button>'}
+      <button class="btn ghost" id="instOk">Fermer</button>
+    </div>
+  `, sh=>{
+    sh.querySelector('#instNow')?.addEventListener('click',installer);
+    sh.querySelector('#instPart')?.addEventListener('click',partagerApp);
+    sh.querySelector('#instOk').onclick=fermerSheet;
+  });
+}
+async function partagerApp(){
+  const url=lienApp();
+  const texte="Carnet du Vigneron : jours travaillés, gains et parcelles. Ouvrez le lien puis ajoutez l'application à votre écran d'accueil.";
+  if (navigator.share){ try{ await navigator.share({title:'Carnet du Vigneron', text:texte, url}); }catch{} return; }
+  try{ await navigator.clipboard.writeText(url); toast('Lien copié : collez-le dans un message'); }
+  catch{ informer(`Copiez ce lien et envoyez-le :<br><b style="user-select:all;word-break:break-all">${esc(url)}</b>`, true); }
+}
+function majBandeauInstall(){
+  const plusTard = +localStorage.getItem('cv-install-plus-tard')||0;
+  $('#bandeauInstall').hidden = !estMobile || estInstallee() || Date.now()-plusTard < 7*864e5;
+}
+$('#bInst').onclick=installer;
+$('#bFerme').onclick=()=>{ localStorage.setItem('cv-install-plus-tard',Date.now()); majBandeauInstall(); };
+
+/* =========================================================
+   Démarrage
+   ========================================================= */
+function lancer(){ majBandeauInstall(); rendre(); nouveautesDepuisDerniereFois(); }
+
+/* =========================================================
+   Mises à jour : message « Quoi de neuf » et bandeau « Nouvelle version »
+   ========================================================= */
+const cmpVersion = (a,b) => { const x=String(a).split('.').map(Number), y=String(b).split('.').map(Number);
+  for (let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if (d) return d; } return 0; };
+function afficherNouveautes(liste){
+  if (!liste.length) return;
+  informer(`<b style="font-size:18px">Quoi de neuf ?</b>${liste.map(n=>`
+    <p style="margin:12px 0 4px"><b>Version ${esc(n.v)}</b>${n.titre?` : ${esc(n.titre)}`:''}</p>
+    <ul style="margin:0;padding-left:20px">${n.points.map(p=>`<li style="margin:4px 0">${esc(p)}</li>`).join('')}</ul>`).join('')}`, true);
+}
+// Après une mise à jour, on montre une seule fois ce qui a changé depuis la version déjà vue sur ce téléphone.
+// Une personne qui vient d'installer l'application ne voit rien (elle a eu le guide).
+function nouveautesDepuisDerniereFois(){
+  const vue = localStorage.getItem('cv-version-vue');
+  localStorage.setItem('cv-version-vue', APP_VERSION);
+  if (!vue || cmpVersion(APP_VERSION, vue) <= 0) return;
+  afficherNouveautes(NOUVEAUTES.filter(n=>cmpVersion(n.v, vue)>0));
+}
+// Si l'application est restée ouverte pendant qu'une mise à jour a été publiée, on le signale.
+let derniereVerif = 0;
+async function verifierMaj(force){
+  if (!navigator.onLine || !location.protocol.startsWith('http')) return;
+  if (!force && Date.now()-derniereVerif < 10*60*1000) return;   // au plus une fois toutes les 10 minutes
+  derniereVerif = Date.now();
+  try{
+    const r = await fetch('version.json', {cache:'no-store'});
+    if (!r.ok) return;
+    const { version } = await r.json();
+    $('#bandeauMaj').hidden = !(version && cmpVersion(version, APP_VERSION) > 0);
+  }catch{}
+}
+$('#bMaj').onclick = async()=>{
+  $('#bMaj').disabled = true; $('#bMaj').textContent = 'Mise à jour…';
+  await fileEcriture;                                   // tout est enregistré avant de recharger
+  try{ const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); }catch{}
+  location.reload();
+};
+document.addEventListener('visibilitychange', ()=>{ if (!document.hidden) verifierMaj(); });
+addEventListener('online', ()=>verifierMaj(true));
+setInterval(()=>{ if (!document.hidden) verifierMaj(); }, 30*60*1000);
+/* Code d'invitation (avant le guide, une seule fois par téléphone) */
+const simplifier = s => String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,'').toLowerCase();
+const invitationOk = () => !CODE_INVITATION_SHA256 || localStorage.getItem('cv-invite-ok')==='1';
+async function empreinte(s){
+  if (!crypto.subtle) return null;          // page ouverte sans https : on ne bloque pas
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+function ecranInvitation(){
+  const el=document.createElement('div'); el.className='plein'; el.id='invitation';
+  el.innerHTML=`
+    <img class="logo" src="icon.svg" alt="" style="margin-top:30px">
+    <h1>Carnet du Vigneron</h1>
+    <p class="sous">Cette application est réservée aux proches.<br>Entrez le code d'invitation reçu avec le lien.</p>
+    <div class="card">
+      <label style="margin-top:0" for="codeInv">Code d'invitation</label>
+      <input id="codeInv" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go">
+      <p class="small" id="invErr" style="color:var(--danger);margin:8px 0 0;min-height:1.2em"></p>
+    </div>
+    <button class="btn" id="invOk">Entrer</button>
+    <p class="small muted" style="text-align:center;margin-top:16px">Vous n'avez pas de code ? Demandez-le à la personne qui vous a envoyé le lien.</p>`;
+  document.body.appendChild(el);
+  const champ=el.querySelector('#codeInv');
+  const valider=async()=>{
+    const e = await empreinte(simplifier(champ.value));
+    if (e===null || e===CODE_INVITATION_SHA256){
+      localStorage.setItem('cv-invite-ok','1'); el.remove(); ecranAccueil();
+    } else {
+      el.querySelector('#invErr').textContent = champ.value.trim()
+        ? "Ce n'est pas le bon code. Vérifiez le message dans lequel vous avez reçu le lien."
+        : "Entrez le code pour continuer.";
+      champ.focus(); champ.select();
+    }
+  };
+  el.querySelector('#invOk').onclick=valider;
+  champ.addEventListener('keydown',e=>{ if(e.key==='Enter') valider(); });
+  setTimeout(()=>champ.focus(),200);
+}
+
+async function demarrer(){
+  appliquerTheme();
+  const r=lireBrut();
+  if (!r) return invitationOk() ? ecranAccueil() : ecranInvitation();
+  if (r.jours){ S=normaliser(r); S.settings.setupDone=true; await sauver(); return lancer(); }  // ancienne version
+  if (r.enc) return ecranVerrou();
+  S=normaliser(r.data);
+  if (!S.settings.setupDone) return ecranAccueil();
+  lancer();
+}
+
+// Bandeau hors connexion
+const majReseau=()=>{ $('#horsligne').hidden=navigator.onLine; };
+addEventListener('online',majReseau); addEventListener('offline',majReseau); majReseau();
+// Demande au navigateur de ne jamais effacer les données de lui-même
+navigator.storage?.persist?.();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+
+demarrer();
+</script>
+</body>
+</html>
