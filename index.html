@@ -184,6 +184,33 @@
   .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--toast);color:var(--toast-ink);
     padding:10px 16px;border-radius:12px;font-size:14px;z-index:80;animation:fade .2s;white-space:nowrap}
   .stack>*+*{margin-top:8px}
+  /* Mesure sur la photo aérienne */
+  #mesure{position:fixed;inset:0;z-index:75;background:var(--bg);display:flex;flex-direction:column}
+  .m-haut{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px}
+  .m-haut b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .m-carte{flex:1;min-height:180px;position:relative;overflow:hidden;background:#2b3327;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
+  .m-tuiles{position:absolute;inset:0;isolation:isolate}
+  .m-tuiles img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;opacity:0;pointer-events:none}
+  .m-dessin{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .d-zone{fill:rgba(140,220,90,.35);stroke:#b6f07e;stroke-width:3;stroke-linejoin:round}
+  .d-contour{fill:none;stroke:#fff;stroke-width:2;stroke-dasharray:7 5}
+  .d-faite{fill:rgba(255,160,50,.38);stroke:#ffb054;stroke-width:1.5}
+  .d-coin{fill:#fff;stroke:#2f5622;stroke-width:3} .d-mil{fill:#fff;opacity:.75}
+  .d-moi{fill:#2f7cf6;stroke:#fff;stroke-width:2.5} .d-prec{fill:rgba(47,124,246,.18);stroke:rgba(47,124,246,.6)}
+  .d-long{fill:#fff;font-size:12px;font-weight:700;text-anchor:middle;dominant-baseline:middle;paint-order:stroke;stroke:rgba(0,0,0,.75);stroke-width:3px}
+  .m-cherche{position:absolute;top:10px;left:10px;right:64px;display:flex;gap:6px;flex-wrap:wrap}
+  .m-cherche input{flex:1;min-width:0;padding:8px 10px}
+  .m-res{flex-basis:100%;background:var(--card);border-radius:10px;padding:8px 10px;font-size:14px;max-height:200px;overflow-y:auto}
+  .m-res[hidden]{display:none}
+  .m-res button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:8px 0}
+  .m-res small{display:block;color:var(--muted)}
+  .m-outils{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px}
+  .m-outils button{width:44px;height:44px;border:0;border-radius:12px;background:var(--card);color:var(--main);font-size:22px;font-weight:600;display:flex;align-items:center;justify-content:center;padding:0}
+  .m-outils svg{width:24px;height:24px}
+  .m-info{position:absolute;left:14px;right:14px;bottom:34px;background:var(--card);border-radius:12px;padding:10px 12px;font-size:13.5px;pointer-events:none}
+  .m-source{position:absolute;left:6px;bottom:5px;font-size:11px;color:#fff;background:rgba(0,0,0,.5);border-radius:5px;padding:2px 6px;pointer-events:none}
+  .m-bas{padding:10px 16px calc(env(safe-area-inset-bottom) + 12px);max-height:56vh;overflow-y:auto}
+  .m-gros{font-size:22px;color:var(--main)}
   /* Écrans plein (accueil, verrou) */
   .plein{position:fixed;inset:0;z-index:50;background:var(--bg);overflow-y:auto;
     padding:calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 24px)}
@@ -225,6 +252,7 @@
   <button data-tab="regl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Réglages</button>
 </nav>
 
+<script src="mesure.js"></script>
 <script>
 /* =========================================================
    Constantes
@@ -234,7 +262,7 @@ const KEY = 'carnet-vigneron-v1';          // une seule entrée de stockage, sur
 /* Version de l'application.
    À chaque mise à jour : augmenter APP_VERSION, ajouter une entrée EN HAUT de NOUVEAUTES,
    et mettre le même numéro dans version.json (c'est lui qui déclenche le bandeau « Nouvelle version »). */
-const APP_VERSION = '1.0';
+const APP_VERSION = '1.1';
 
 /* Code d'invitation : demandé une seule fois, à la toute première ouverture sur un téléphone.
    Majuscules, accents et espaces ne comptent pas. Le code n'est pas écrit en clair (le code source
@@ -243,6 +271,11 @@ const APP_VERSION = '1.0';
    Les personnes déjà entrées ne sont pas bloquées. Mettre '' pour ne plus rien demander. */
 const CODE_INVITATION_SHA256 = 'e22860132cdba4ff3bb59c0a0906b98f9e7b64e45ce9896af30eec247af1f909';
 const NOUVEAUTES = [
+  { v:'1.1', titre:'Mesurer sur la carte', points:[
+    "Touchez les coins de la zone travaillée sur une photo aérienne : l'application calcule la surface et le nombre de pieds, même pour un triangle ou un bord courbe.",
+    "Le bouton « Mesurer sur la carte » est dans « Noter du travail fait », dans le détail d'un jour et dans la fiche de chaque parcelle.",
+    "Dans Parcelles, « Créer une parcelle sur la carte » : touchez ses coins, la surface et le nombre de pieds se remplissent tout seuls.",
+    'Pour chaque jour, vous pouvez choisir : payé à la journée, à la tâche, ou les deux.'] },
   { v:'1.0', titre:'Première version', points:[
     'Cochez vos jours travaillés et voyez le gain de chaque jour.',
     "Suivez l'avancement de vos parcelles et ce qu'elles rapportent.",
@@ -286,11 +319,11 @@ function fenetre(contenu, boutons){
     fond.querySelector('[data-i]').focus();
   });
 }
-function demander(msg, ok){
+function demander(msg, ok, non){
   const danger=/effacer|supprimer|désactiver|retirer|remplacer/i.test(msg);
   return fenetre({texte:msg}, [
     {txt: ok || (danger?'Oui, je confirme':'Oui, continuer'), val:true, cls: danger?'danger':''},
-    {txt:'Annuler', val:false, cls:'ghost'}]);
+    {txt: non || 'Annuler', val:false, cls:'ghost'}]);
 }
 function informer(msg, html){ return fenetre(html?{html:msg}:{texte:msg}, [{txt:"D'accord", val:true}]); }
 function toast(msg){
@@ -655,6 +688,17 @@ const optionsParcelles = s => `<option value="">— Sans parcelle —</option>` 
 const optionsTaches = s => S.taches.map(t=>`<option ${t===s?'selected':''}>${esc(t)}</option>`).join('');
 const nouvelleLigne = (pid, t) => ({ parcelleId:pid, tache:t, rangs:'', pieds:'', mode:tarif(t).mode, prix:tarif(t).prix||0 });
 
+// Mesurer sur la carte le travail d'une ligne, en montrant le contour de la parcelle et ce qui est déjà fait
+function mesurerTravail(p, tache, annee, { points, autres=[], saufJour }={}){
+  return mesurer({ titre:`${tache}${p?`, ${nomParcelle(p)}`:''}`, points, contour:p?.contour, densite:densiteDe(p),
+    faites:[...zonesFaites(p?.id, tache, annee, saufJour), ...autres] })
+    .then(r=>{ if (r) retenirDensite(p, r.densite); return r; });
+}
+// Parcelle suivie en rangs sans nombre de pieds : les pieds mesurés ne peuvent pas faire avancer le pourcentage
+function avertirRangs(p){
+  if (p && +p.rangs && !+p.pieds) informer(`« ${nomParcelle(p)} » est suivie en rangs. Pour que les pieds mesurés fassent avancer le pourcentage, ajoutez aussi son nombre total de pieds (Parcelles, Modifier).`);
+}
+
 function calcHTML(j){
   const g=detailGain(j);
   let h='';
@@ -683,6 +727,7 @@ function detailJour(k){
         <input data-f="qte" type="number" inputmode="decimal" min="0" placeholder="Combien ? (facultatif)" value="${val}" aria-label="Quantité faite">
         <div class="seg mini" style="flex:none"><button data-u="pieds" class="${u==='pieds'?'on':''}">pieds</button><button data-u="rangs" class="${u==='rangs'?'on':''}">rangs</button></div>
       </div>
+      <button class="btn ghost sm" data-mes style="margin-top:6px;width:100%">${l.zones?.length?`Modifier la mesure (${surfaceTexte(l.zones.reduce((a,z)=>a+z.m2,0))})`:'Mesurer sur la carte'}</button>
       ${S.parcelles.length?`<div class="row" style="margin-top:6px"><select data-f="parcelleId" aria-label="Parcelle">${optionsParcelles(l.parcelleId)}</select></div>`:''}
       ${pied?(()=>{
         const pp=prixParcelle(l), besoin = !pp ? 'pieds' : (pp.forfait || (pp.pied && pp.rang)) ? null : pp.pied ? 'pieds' : 'rangs';
@@ -724,6 +769,7 @@ function detailJour(k){
         const q=v('qte'), autre=l.unite==='pieds'?'rangs':'pieds';
         l[l.unite] = q==='' ? '' : +q;
         l[autre] = '';   // une seule quantité saisie, l'autre est recalculée si besoin
+        if (q==='') delete l.zones;
       });
     };
     const AIDE_PAIE = {
@@ -745,6 +791,17 @@ function detailJour(k){
         el.querySelector('[data-f=parcelleId]')?.addEventListener('change',()=>{ lire(); dessiner(); });
         el.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{ lire(); const q=l[l.unite]; l[l.unite]=''; l.unite=b.dataset.u; l[l.unite]=q; dessiner(); });
         el.querySelector('[data-f=qte]').oninput=majCalc;
+        el.querySelector('[data-mes]').onclick=async()=>{
+          lire();
+          const p=parcelle(l.parcelleId), z=l.zones?.at(-1);
+          const autres=j.lignes.filter(x=>(x.parcelleId||'')===(l.parcelleId||'')&&x.tache===l.tache).flatMap(x=>x.zones||[]).filter(x=>x!==z).map(x=>x.pts);
+          const r=await mesurerTravail(p, l.tache, k.slice(0,4), { points:z?.pts, autres, saufJour:k });
+          if (!r) return;
+          const deja = z ? Math.max(0, piedsLigne(l)-z.pieds) : 0;      // les autres zones déjà comptées sur cette ligne
+          l.zones=[...(l.zones||[]).slice(0,-1), {pts:r.pts, m2:r.m2, pieds:r.pieds}];
+          l.unite='pieds'; l.pieds=deja+r.pieds; l.rangs='';
+          dessiner(); avertirRangs(p);
+        };
       });
       majCalc();
     };
@@ -816,15 +873,24 @@ function vueParc(){
       ${rapG.nb?`<div class="rapport">${rapG.potentiel?`Les parcelles rapportent <b>${eur0(rapG.potentiel)}</b>${rapG.inconnu?' (connues)':''} · gagné ${eur0(rapG.gagne)} · reste <b>${eur0(Math.max(rapG.potentiel-rapG.gagne,0))}</b>`
         :`Gagné ${eur0(rapG.gagne)} sur ces parcelles`}</div>`:''}
     </div>${cartes}`:`<div class="card empty">Aucune parcelle pour l'instant.<br>Ajoutez vos vignes pour suivre l'avancement de la taille, des vendanges…</div>`}
-    <button class="btn" id="newP">+ Nouvelle parcelle</button>
+    <button class="btn" id="newPC">Créer une parcelle sur la carte</button>
+    <button class="btn ghost" id="newP" style="margin-top:8px">+ Nouvelle parcelle sans la carte</button>
   `;
   document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ ui.tache=c.dataset.t; rendre(); });
   document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editParcelle(b.dataset.edit));
   document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>ajoutRangs(b.dataset.add));
   $('#newP').onclick=()=>editParcelle(null);
+  $('#newPC').onclick=()=>creerSurCarte();
 }
 
-function editParcelle(id, apres){
+// Créer une parcelle en la dessinant : la carte d'abord, puis la fiche déjà remplie (surface, pieds)
+const voisines = saufId => S.parcelles.filter(x=>x.id!==saufId && x.contour?.length>2).map(x=>({nom:nomParcelle(x), pts:x.contour}));
+async function creerSurCarte(apres){
+  const r=await mesurer({ titre:'Nouvelle parcelle', bouton:'Continuer', sansPieds:true, voisines:voisines(), densite:densiteDe() });
+  if (r) editParcelle(null, apres, r);
+}
+
+function editParcelle(id, apres, trace){
   const p = id ? parcelle(id) : {nom:'',cepage:'',surface:'',rangs:'',pieds:''};
   let u = uniteParcelle(p);
   const autre = () => u==='pieds' ? 'rangs' : 'pieds';
@@ -836,6 +902,7 @@ function editParcelle(id, apres){
     <div class="seg" id="pU"><button data-u="pieds">Pieds</button><button data-u="rangs">Rangs</button></div>
     <label id="pTotLab"></label><input id="pTot" type="number" inputmode="numeric" min="0">
     <p class="small muted" style="margin:4px 0 0">Avec le total, vous verrez le pourcentage fait. Sans total, vous verrez quand même ce qui a été fait.</p>
+    <button class="btn ghost sm" id="pMes" style="margin-top:8px;width:100%"></button>
     <label style="margin-top:16px">Prix sur cette parcelle (facultatif)</label>
     <div id="prixListe"></div>
     <button class="btn ghost sm" id="addPrix">+ Fixer des prix pour cette parcelle</button>
@@ -846,7 +913,7 @@ function editParcelle(id, apres){
       <label>Cépage</label><input id="pCep" value="${esc(p.cepage)}" placeholder="ex. Merlot, Chardonnay…" list="cepages">
       <p class="small muted" style="margin:4px 0 0">La variété de raisin plantée sur la parcelle.</p>
       <datalist id="cepages">${['Merlot','Cabernet Sauvignon','Cabernet Franc','Syrah','Grenache','Pinot Noir','Gamay','Chardonnay','Sauvignon Blanc','Chenin','Sémillon','Riesling','Gewurztraminer','Carignan','Cinsault','Mourvèdre','Malbec','Ugni Blanc','Melon de Bourgogne','Viognier'].map(c=>`<option>${c}</option>`).join('')}</datalist>
-      <label>Surface (ha)</label><input id="pSurf" type="number" inputmode="decimal" step="0.01" value="${p.surface||''}">
+      <label>Surface (ha)</label><input id="pSurf" type="number" inputmode="decimal" step="any" value="${p.surface||''}">
       <label id="pAutreLab"></label><input id="pAutre" type="number" inputmode="numeric" min="0">
       <p class="small muted" style="margin:4px 0 0">Avec les rangs <b>et</b> les pieds, l'application peut passer de l'un à l'autre.</p>
     </details>
@@ -905,6 +972,32 @@ function editParcelle(id, apres){
     v('#pTot').addEventListener('input',()=>{ lirePrix(); sh.querySelectorAll('.prixL').forEach(el=>el.querySelector('[data-f=ap]').innerHTML=apercu(prix[+el.dataset.i])); });
     sh.querySelectorAll('#pU button').forEach(b=>b.onclick=()=>{ vals[u]=v('#pTot').value; vals[autre()]=v('#pAutre').value; u=b.dataset.u; afficher(); lirePrix(); dessinerPrix(); });
     afficher(); dessinerPrix();
+    // Contour de la parcelle : donne la surface et le nombre de pieds
+    let contour=p.contour, densite=p.densite, mesure=null;
+    const libMes=()=>{ v('#pMes').textContent = contour ? `Modifier le contour (${surfaceTexte(surfaceM2(contour))})` : 'Mesurer la parcelle sur la carte'; };
+    const reporter=(r, garder)=>{
+      const connu=+vals.pieds||0, ha=+(r.m2/10000).toFixed(4);
+      garder ||= !r.pieds;                                  // surface seule : on ne touche pas au nombre de pieds
+      contour=r.pts; if (!garder) vals.pieds=r.pieds;
+      densite = garder ? (connu ? Math.round(connu/(r.m2/10000)) : undefined) : r.densite;
+      if (r.densite) S.settings.densite=r.densite;
+      v('#pSurf').value=ha; mesure={ pieds:+vals.pieds||0, surface:ha };
+      afficher(); dessinerPrix(); libMes();
+      if (u==='rangs' || !r.pieds) sh.querySelector('details.plus').open=true;
+    };
+    libMes();
+    if (trace) reporter(trace);
+    v('#pMes').onclick=async()=>{
+      vals[u]=v('#pTot').value; vals[autre()]=v('#pAutre').value; lirePrix();
+      const r=await mesurer({ titre:v('#pNom').value.trim()||'Contour de la parcelle', points:contour, bouton:'Garder', sansPieds:true, voisines:voisines(id),
+        densite:densite || densiteDe({pieds:+vals.pieds, surface:+v('#pSurf').value}) });
+      if (!r) return;
+      const connu=+vals.pieds||0;
+      // un nombre de pieds déjà saisi à la main est peut-être exact : on demande avant de le changer
+      const garder = r.pieds && connu && connu!==r.pieds && !contour
+        && !await demander(`Vous aviez indiqué ${num(connu,0)} pieds. La mesure en donne ${num(r.pieds,0)}. Quel nombre garder ?`, `${num(r.pieds,0)} pieds (mesure)`, `${num(connu,0)} pieds (le mien)`);
+      reporter(r, garder);
+    };
     v('#annul').onclick=fermerSheet;
     v('#ok').onclick=()=>{
       vals[u]=v('#pTot').value; vals[autre()]=v('#pAutre').value; lirePrix();
@@ -912,6 +1005,10 @@ function editParcelle(id, apres){
       const prixData={};
       for (const x of prix){ const o={}; for (const k of ['pied','rang','forfait']) if (+x[k]>0) o[k]=+x[k]; if (Object.keys(o).length) prixData[x.t]=o; }
       const data={nom, unite:u, cepage:v('#pCep').value.trim(), surface:+v('#pSurf').value||0, rangs:+vals.rangs||0, pieds:+vals.pieds||0, prix:prixData};
+      if (contour) data.contour=contour;
+      // pieds par hectare : gardé tant que le nombre de pieds et la surface n'ont pas été changés à la main
+      const ref=mesure||{ pieds:+p.pieds||0, surface:+p.surface||0 };
+      data.densite = ref.pieds===data.pieds && ref.surface===data.surface ? densite : undefined;
       if (id) Object.assign(p,data); else S.parcelles.push({id:uid(),...data});
       sauver(); fermerSheet(); rendre(); apres?.();
     };
@@ -933,6 +1030,7 @@ function ajoutRangs(pid){
     <label>Combien ?</label>
     <div class="row"><input id="rQ" type="number" inputmode="decimal" min="0">
       <div class="seg mini" style="flex:none" id="rU"><button data-u="pieds">pieds</button><button data-u="rangs">rangs</button></div></div>
+    <button class="btn ghost sm" id="rMes" style="margin-top:8px;width:100%">Mesurer sur la carte</button>
     ${tf.mode==='pied'||prixParcelleTache(p,t)?`<div class="info" id="rGain"></div>`:''}
     <p class="small muted" id="rInfo"></p>
     <div class="stack" style="margin-top:12px"><button class="btn" id="ok">Ajouter</button><button class="btn ghost" id="annul">Annuler</button></div>
@@ -950,15 +1048,23 @@ function ajoutRangs(pid){
     const unite=()=>{ sh.querySelectorAll('#rU button').forEach(b=>b.classList.toggle('on',b.dataset.u===u)); v('#rQ').placeholder=u==='pieds'?'ex. 450':'ex. 12'; gain(); };
     sh.querySelectorAll('#rU button').forEach(b=>b.onclick=()=>{ u=b.dataset.u; unite(); });
     v('#rQ').oninput=gain; v('#rDate').onchange=info; info(); unite();
-    setTimeout(()=>v('#rQ').focus(),250);
+    let zone=null;
+    v('#rMes').onclick=async()=>{
+      const r=await mesurerTravail(p, t, (v('#rDate').value||aujourdhui()).slice(0,4), { points:zone?.pts });
+      if (!r) return;
+      zone={ pts:r.pts, m2:r.m2, pieds:r.pieds }; u='pieds'; v('#rQ').value=r.pieds; unite();
+      v('#rMes').textContent=`Modifier la mesure (${surfaceTexte(r.m2)})`; avertirRangs(p);
+    };
     v('#annul').onclick=fermerSheet;
     v('#ok').onclick=()=>{
       const k=v('#rDate').value, q=+v('#rQ').value;
       if(!k||!q) return v('#rQ').focus();
       const j=S.jours[k] ||= nouveauJour(); j.lignes ||= [];
       const l=j.lignes.find(l=>l.parcelleId===pid && l.tache===t && uniteLigne(l)===u);
-      if (l) l[u]=(+l[u]||0)+q;
-      else j.lignes.push({...nouvelleLigne(pid,t), unite:u, [u]:q});
+      const cible = l || {...nouvelleLigne(pid,t), unite:u};
+      cible[u]=(+cible[u]||0)+q;
+      if (zone && u==='pieds') (cible.zones ||= []).push(zone);
+      if (!l) j.lignes.push(cible);
       sauver(); fermerSheet(); rendre(); toast(`+${num(q,1)} ${u}`);
     };
   });
@@ -1071,7 +1177,8 @@ function vueRegl(){
     </div>
     <div class="card stack">
       <h3>Confidentialité</h3>
-      <p class="small" style="margin:0">Vos informations restent <b>uniquement sur ce téléphone</b>. Rien n'est envoyé sur internet, et tout est enregistré même sans connexion.</p>
+      <p class="small" style="margin:0">Vos informations restent <b>uniquement sur ce téléphone</b>. Elles ne sont jamais envoyées sur internet, et tout est enregistré même sans connexion.</p>
+      <p class="small muted" style="margin:0">Seule exception : quand vous ouvrez la carte pour mesurer, les photos de l'endroit regardé et les communes recherchées sont demandées à l'IGN, le service public de cartographie. Vos tracés, eux, restent sur le téléphone.</p>
     </div>
     <div class="card stack">
       <h3>Sauvegarde</h3>
@@ -1145,7 +1252,7 @@ function vueRegl(){
   };
   $('#raz').onclick=async()=>{
     if(!await demander('Effacer définitivement tous les jours, parcelles et réglages de ce téléphone ?')) return;
-    await fileEcriture; localStorage.removeItem(KEY); S=null; cle=null; ecranAccueil();
+    await fileEcriture; localStorage.removeItem(KEY); localStorage.removeItem(VUE_CARTE); globalThis.caches?.delete('cv-photos'); S=null; cle=null; ecranAccueil();
   };
 }
 function preRemplirTaille(){
@@ -1176,6 +1283,17 @@ const VISITE = [
       "Choisissez la tâche en haut de l'onglet (taille, liage, vendanges…).",
       "« <b>+ Noter du travail fait</b> » ajoute les pieds ou les rangs du jour : le pourcentage avance tout seul.",
       "Fixez des <b>prix propres à chaque parcelle</b> (au pied, au rang, forfait) et voyez ce qu'elle rapporte et ce qui reste à gagner."] },
+  { titre:"Mesurer : combien de pieds aujourd'hui ?", mock:()=>`
+      <svg viewBox="0 0 300 130" style="width:100%;display:block;border-radius:10px;background:#4a5a36">
+        ${Array.from({length:16},(_,i)=>`<path d="M${-40+i*24} 130L${10+i*24} 0" stroke="#6f8550" stroke-width="5"/>`).join('')}
+        <polygon points="60,104 92,26 176,18 232,62 206,112" class="d-zone"/>
+        ${[[60,104],[92,26],[176,18],[232,62],[206,112]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="6" class="d-coin"/>`).join('')}
+      </svg>
+      <div class="row between" style="margin-top:8px"><b class="pct">≈ 446 pieds</b><span class="small muted">1 240 m² à 3 600 pieds/ha</span></div>`,
+    points:[
+      "Touchez « <b>Mesurer sur la carte</b> » en notant votre travail : une photo aérienne s'ouvre.",
+      "Touchez les <b>coins de la zone</b> en faisant le tour. Triangle, bord courbe : toutes les formes marchent.",
+      "Avec le nombre de <b>pieds par hectare</b>, l'application calcule les pieds et remplit la case."] },
   { titre:'Gains : tout est calculé', mock:()=>`
       <div class="card hero" style="margin:0;text-align:left">
         <div class="muted small">Total gagné cette année</div><div class="big" style="font-size:28px">2 655,00 €</div>
@@ -1193,7 +1311,7 @@ const VISITE = [
       "Exportez une <b>sauvegarde</b> de temps en temps : si le téléphone est perdu ou changé, vous la réimportez."] },
   { titre:'Bon à savoir', mock:()=>`<div class="mock-icones"><span>📱<small>Sur le téléphone</small></span><span>📶<small>Sans réseau</small></span><span>✋<small>Tout facultatif</small></span></div>`,
     points:[
-      "Tout reste <b>sur ce téléphone</b>, même sans réseau. Rien n'est envoyé sur internet.",
+      "Vos données restent <b>sur ce téléphone</b>, même sans réseau. Elles ne sont jamais envoyées sur internet.",
       "Presque tout est <b>facultatif</b> : remplissez seulement ce qui vous sert.",
       "Vous pourrez <b>revoir cette visite</b> à tout moment dans Réglages."] },
 ];
@@ -1268,7 +1386,7 @@ function ecranAccueil(){
         <div class="feat"><span>📅</span><div><b>Cocher vos jours travaillés</b><br><span class="small muted">Journée ou demi-journée, avec le gain de chaque jour.</span></div></div>
         <div class="feat"><span>🍇</span><div><b>Suivre vos parcelles</b><br><span class="small muted">Taille, liage, vendanges… le pourcentage fait et ce qui reste.</span></div></div>
         <div class="feat"><span>💶</span><div><b>Calculer ce que vous gagnez</b><br><span class="small muted">À la journée, au pied, au rang ou au forfait, mois par mois.</span></div></div>
-        <div class="feat"><span>📱</span><div><b>Tout garder sur votre téléphone</b><br><span class="small muted">Même sans réseau. Rien n'est envoyé sur internet.</span></div></div>
+        <div class="feat"><span>📱</span><div><b>Tout garder sur votre téléphone</b><br><span class="small muted">Même sans réseau. Vos données ne sont jamais envoyées sur internet.</span></div></div>
       </div>
       ${estMobile && !estInstallee() ? `
       <div class="card">
@@ -1306,7 +1424,8 @@ function ecranAccueil(){
               <button class="btn ghost sm" data-modif="${p.id}">Modifier</button></div>`; }).join('')
           : `<p class="small muted" style="margin:0">Aucune parcelle pour l'instant.</p>`}
       </div>
-      <button class="btn sec" id="addP">+ Ajouter une parcelle</button>
+      <button class="btn sec" id="addPC">Créer une parcelle sur la carte</button>
+      <button class="btn ghost" id="addP">+ Ajouter sans la carte</button>
       <div class="info">Rien n'est obligatoire : une parcelle peut n'avoir ni nom (elle s'appellera « Parcelle 1 »), ni total, ni prix. Avec le total, vous verrez le pourcentage fait ; avec un prix, ce qu'elle rapporte.</div>
       ${bas(S.parcelles.length?'Continuer':'Continuer sans parcelle')}`;
 
@@ -1349,6 +1468,7 @@ function ecranAccueil(){
     });
     if (v('#tarifs')) brancherTarifs(v('#tarifs'));
     v('#addP')?.addEventListener('click',()=>editParcelle(null, dessiner));
+    v('#addPC')?.addEventListener('click',()=>creerSurCarte(dessiner));
     el.querySelectorAll('[data-modif]').forEach(b=>b.onclick=()=>editParcelle(b.dataset.modif, dessiner));
     const suiv=v('#suiv');
     if (suiv) suiv.onclick=async()=>{
