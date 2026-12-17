@@ -42,11 +42,15 @@ function seCroise(pts){
   return false;
 }
 const surfaceTexte = m2 => m2>=10000 ? `${num(m2/10000,2)} ha` : `${num(m2,0)} m²`;
+// Chiffre de départ quand on ne sait rien de la vigne : affiché comme tel, à corriger par l'utilisateur
+const DENSITE_DEF = 3600;
 // Pieds par hectare : celui de la parcelle s'il est connu, sinon le dernier utilisé
 function densiteDe(p){
   return Math.round(+p?.densite || (+p?.pieds && +p?.surface ? p.pieds/p.surface : 0) || +S.settings.densite || 0);
 }
-function retenirDensite(p, densite){ S.settings.densite=densite; if (p) p.densite=densite; }
+const densiteOuDepart = p => densiteDe(p) || DENSITE_DEF;
+// r.sure : nombre connu ou vérifié par l'utilisateur. Le chiffre de départ n'est pas repris pour les autres parcelles.
+function retenirDensite(p, r){ if (r.sure && r.densite) S.settings.densite=r.densite; if (p) p.densite=r.densite; }
 // Zones déjà mesurées pour une tâche sur une parcelle, cette année (pour voir ce qui est déjà fait)
 function zonesFaites(pid, tache, annee, saufJour){
   const out=[];
@@ -55,11 +59,34 @@ function zonesFaites(pid, tache, annee, saufJour){
   return out;
 }
 
+/* ---------- Position refusée : où la débloquer ----------
+   iPhone : l'application installée n'a souvent pas sa propre ligne dans les réglages, et iOS (18, 26, 27) peut
+   refuser la position sans rien demander alors qu'elle marche dans Safari. Seule la réinitialisation
+   « Localisation et confidentialité » débloque alors la demande. */
+function aidePosition(){
+  const li=l=>`<ol style="margin:8px 0;padding-left:20px;text-align:left">${l.map(x=>`<li style="margin:6px 0">${x}</li>`).join('')}</ol>`;
+  const sans='<p class="small muted" style="margin:8px 0 0">Vous pouvez aussi vous en passer : cherchez votre commune en haut de la carte, puis touchez les coins.</p>';
+  if (estIOS && estInstallee()) return `<b>L'iPhone bloque la position</b>${li([
+      "Réglages → <b>Confidentialité et sécurité</b> → <b>Service de localisation</b> : il doit être activé. Dans la liste, ouvrez <b>Sites web Safari</b> (pas le nom de l'application) et choisissez « Lorsque l'app est active ».",
+      "Fermez complètement le carnet, rouvrez-le et touchez la cible. Répondez <b>Autoriser</b>.",
+      "Toujours bloqué ? Réglages → <b>Général</b> → <b>Transférer ou réinitialiser l'iPhone</b> → <b>Réinitialiser</b> → <b>Réinitialiser localisation et confidentialité</b>. Votre carnet est gardé, mais toutes vos applications redemanderont leurs autorisations."])}
+      <p class="small" style="margin:8px 0 0"><b>Ne supprimez pas l'icône du carnet</b> et ne choisissez pas « Effacer contenu et réglages » : vos données seraient perdues.</p>${sans}`;
+  if (estIOS) return `<b>Safari bloque la position</b>${li([
+      "Réglages → <b>Confidentialité et sécurité</b> → <b>Service de localisation</b> → <b>Sites web Safari</b> : « Lorsque l'app est active ».",
+      "Réglages → <b>Apps</b> → <b>Safari</b> → <b>Position</b> : « Demander » ou « Autoriser ».",
+      "Rechargez la page et touchez la cible."])}${sans}`;
+  return `<b>La position est refusée</b>${li([
+      "Vérifiez que la <b>position</b> du téléphone est activée.",
+      "Réglages → <b>Applications</b> → Carnet du Vigneron (ou votre navigateur) → <b>Autorisations</b> → <b>Position</b> : Autoriser.",
+      "Rouvrez le carnet et touchez la cible."])}${sans}`;
+}
+
 /* ---------- L'outil ----------
-   o = { titre, points, contour, faites, densite, bouton, voisines, sansPieds }
+   o = { titre, points, contour, faites, densite, bouton, voisines, sansPieds, gain }
+   gain : fonction (pieds) => texte de ce que ça rapporte.
    voisines : autres parcelles déjà tracées [{nom, pts}], montrées pour se repérer.
    sansPieds : la surface seule suffit (contour d'une parcelle), le nombre de pieds est facultatif.
-   Renvoie { pts, m2, pieds, densite }, ou null si on ferme sans valider. */
+   Renvoie { pts, m2, pieds, densite, sure }, ou null si on ferme sans valider. */
 function mesurer(o){
   return new Promise(fini=>{
     let pts=(o.points||[]).map(p=>[...p]), avant=[], vue=null, gps=null, veille=null, suivre=false;
@@ -78,6 +105,7 @@ function mesurer(o){
       <div class="m-bas">
         <div id="mRes" aria-live="polite"></div>
         <div class="row" style="margin-top:8px"><label for="mDens" style="margin:0;flex:1">Pieds par hectare</label><input id="mDens" type="number" inputmode="numeric" min="0" placeholder="ex. 3600" style="width:120px;padding:8px 10px"></div>
+        <p class="small muted" id="mDepart" style="margin:4px 0 0">${num(DENSITE_DEF,0)} est un chiffre de départ : mettez celui de votre vigne si vous le connaissez.</p>
         <details class="plus" style="margin:0"><summary>Je ne connais pas ce nombre</summary>
           <div class="row"><div style="flex:1"><label style="margin-top:0">Entre les rangs (m)</label><input id="mEr" type="number" inputmode="decimal" step="0.01" min="0" placeholder="ex. 2.5"></div>
             <div style="flex:1"><label style="margin-top:0">Entre les pieds (m)</label><input id="mEp" type="number" inputmode="decimal" step="0.01" min="0" placeholder="ex. 1.1"></div></div></details>
@@ -86,7 +114,8 @@ function mesurer(o){
       </div>`;
     document.body.appendChild(el);
     const v=s=>el.querySelector(s), carte=v('#mCarte'), couche=v('.m-tuiles'), dessin=v('.m-dessin');
-    v('#mDens').value = o.densite || '';
+    let sure=!!o.densite;
+    v('#mDens').value = o.densite || DENSITE_DEF;
 
     /* --- vue --- */
     const taille=()=>[carte.clientWidth, carte.clientHeight];
@@ -165,15 +194,17 @@ function mesurer(o){
       pts.forEach(p=>{ const [x,y]=ecran(p); h+=`<circle cx="${x}" cy="${y}" r="8" class="d-coin"/>`; });
       dessin.innerHTML=h;
     }
-    const resultat=()=>{ const m2=surfaceM2(pts), densite=+v('#mDens').value||0; return { m2, densite, pieds:Math.round(m2/10000*densite) }; };
+    const resultat=()=>{ const m2=surfaceM2(pts), densite=+v('#mDens').value||0; return { m2, densite, sure, pieds:Math.round(m2/10000*densite) }; };
     function majTexte(){
       const r=resultat(), n=pts.length, croise=n>3&&seCroise(pts);
       v('#mRes').innerHTML = croise ? `<span style="color:var(--ferie)">Les traits se croisent : touchez les coins dans l'ordre, en faisant le tour.</span>`
         : n>2 ? `<div class="row between"><b class="m-gros">${r.pieds?`≈ ${num(r.pieds,0)} pieds`:surfaceTexte(r.m2)}</b><span class="muted">${r.pieds?surfaceTexte(r.m2):''}</span></div>
+            ${r.pieds&&o.gain?`<div style="margin:2px 0">${o.gain(r.pieds)}</div>`:''}
             <span class="small muted">${r.densite?'Glissez un point pour l\'ajuster, ou un petit point blanc pour suivre une courbe.':`Indiquez les pieds par hectare pour obtenir le nombre de pieds${o.sansPieds?' (facultatif)':''}.`}</span>`
         : n ? `Continuez le tour : encore ${3-n} coin${3-n>1?'s':''} au moins.`
         : vue.z<ZOOM_DESSIN ? 'Trouvez votre vigne : cherchez la commune, ou touchez la carte pour vous rapprocher.'
         : `Touchez les coins de la ${o.sansPieds?'parcelle':'zone'}, l'un après l'autre, en faisant le tour.`;
+      v('#mDepart').hidden=sure;
       v('#mAnnule').disabled=!avant.length; v('#mIci').hidden=!gps;
       v('#mOk').disabled=n<3||croise||!(r.pieds||(o.sansPieds&&r.m2));
       v('#mOk').textContent=r.pieds&&n>2&&!croise?`${o.bouton||'Utiliser'} : ${num(r.pieds,0)} pieds`
@@ -239,17 +270,25 @@ function mesurer(o){
     v('#mGps').onclick=()=>{
       if (!navigator.geolocation) return informer("Ce téléphone ne donne pas sa position.");
       suivre=true;
-      if (gps) return centrer(gps.p,Math.max(vue.z,18));
+      if (gps && veille!=null) return centrer(gps.p,Math.max(vue.z,18));
       if (veille!=null) return;
       toast('Recherche de votre position…');
-      veille=navigator.geolocation.watchPosition(({coords:c})=>{
+      const recue=({coords:c})=>{
+        if (!el.isConnected) return;
         const premier=!gps; gps={ p:[c.latitude,c.longitude], prec:c.accuracy };
         if (suivre) centrer(gps.p, premier?Math.max(vue.z,18):vue.z); else planifier();
-      }, err=>{
+      };
+      const echec=err=>{
+        if (!el.isConnected) return;
+        if (err.code===1) informer(aidePosition(), true);
+        else informer("Position introuvable pour l'instant. Réessayez à ciel ouvert, ou cherchez votre commune en haut de la carte.");
+      };
+      veille=navigator.geolocation.watchPosition(recue, err=>{
         if (gps && err.code!==1) return;                        // perte passagère du signal
         navigator.geolocation.clearWatch(veille); veille=null; gps=null; planifier();
-        informer(err.code===1 ? "La position est refusée. Autorisez-la pour cette application dans les réglages du téléphone, ou cherchez votre commune en haut de la carte."
-                              : "Position introuvable pour l'instant. Réessayez à ciel ouvert, ou cherchez votre commune en haut de la carte.");
+        // sur iPhone, le suivi peut être refusé alors qu'une demande simple passe : on essaie une fois
+        if (err.code===1) navigator.geolocation.getCurrentPosition(recue, echec, {maximumAge:60000, timeout:15000});
+        else echec(err);
       }, {enableHighAccuracy:true, maximumAge:2000, timeout:20000});
     };
     v('#mIci').onclick=()=>{
@@ -273,8 +312,8 @@ function mesurer(o){
     };
 
     /* --- panneau du bas --- */
-    v('#mDens').oninput=planifier;
-    const ecarts=()=>{ const a=+v('#mEr').value, b=+v('#mEp').value; if (a>0&&b>0){ v('#mDens').value=Math.round(10000/(a*b)); planifier(); } };
+    v('#mDens').oninput=()=>{ sure=true; planifier(); };
+    const ecarts=()=>{ const a=+v('#mEr').value, b=+v('#mEp').value; if (a>0&&b>0){ v('#mDens').value=Math.round(10000/(a*b)); sure=true; planifier(); } };
     v('#mEr').oninput=ecarts; v('#mEp').oninput=ecarts;
     v('#mAnnule').onclick=()=>{ if (avant.length){ pts=JSON.parse(avant.pop()); planifier(); } };
 

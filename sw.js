@@ -1,6 +1,6 @@
 // Service worker : l'application fonctionne sans réseau (dans les vignes !)
 // Les données de l'utilisateur ne passent jamais par ici : elles restent dans le stockage du téléphone.
-const CACHE = 'carnet-vigneron-v14';
+const CACHE = 'carnet-vigneron-v16';
 const FILES = ['./', './index.html', './mesure.js', './manifest.webmanifest', './icon.svg',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 // Photos aériennes déjà regardées : gardées pour pouvoir mesurer sans réseau (environ 15 Mo au plus)

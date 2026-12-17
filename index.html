@@ -133,7 +133,7 @@
   .tarif .prix[hidden]{display:none}
   /* Fenêtre du bas */
   .dlg-fond{position:fixed;inset:0;z-index:90;background:rgba(10,15,8,.55);display:flex;align-items:center;justify-content:center;padding:24px;animation:fade .15s}
-  .dlg{background:var(--bg);border-radius:18px;padding:18px;width:100%;max-width:360px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+  .dlg{background:var(--bg);border-radius:18px;padding:18px;width:100%;max-width:360px;max-height:100%;overflow-y:auto;box-shadow:0 10px 30px rgba(0,0,0,.3)}
   .dlg-txt{font-size:16px;line-height:1.45;margin-bottom:16px;white-space:pre-line}
   .prixL{background:var(--bg);border-radius:12px;padding:10px;margin-bottom:8px}
   .rapport{background:var(--main-l);border-radius:10px;padding:7px 10px;margin-top:8px;font-size:13.5px}
@@ -262,7 +262,7 @@ const KEY = 'carnet-vigneron-v1';          // une seule entrée de stockage, sur
 /* Version de l'application.
    À chaque mise à jour : augmenter APP_VERSION, ajouter une entrée EN HAUT de NOUVEAUTES,
    et mettre le même numéro dans version.json (c'est lui qui déclenche le bandeau « Nouvelle version »). */
-const APP_VERSION = '1.1';
+const APP_VERSION = '1.3';
 
 /* Code d'invitation : demandé une seule fois, à la toute première ouverture sur un téléphone.
    Majuscules, accents et espaces ne comptent pas. Le code n'est pas écrit en clair (le code source
@@ -271,6 +271,12 @@ const APP_VERSION = '1.1';
    Les personnes déjà entrées ne sont pas bloquées. Mettre '' pour ne plus rien demander. */
 const CODE_INVITATION_SHA256 = 'e22860132cdba4ff3bb59c0a0906b98f9e7b64e45ce9896af30eec247af1f909';
 const NOUVEAUTES = [
+  { v:'1.3', titre:'Aide pour la position sur iPhone', points:[
+    "Si l'iPhone bloque votre position sur la carte, l'application explique maintenant pas à pas comment la débloquer."] },
+  { v:'1.2', titre:'Pieds et gains affichés tout de suite', points:[
+    'En traçant une parcelle, vous voyez aussitôt sa surface, son nombre de pieds théorique et ce qu\'elle rapporte.',
+    'Le calcul part de 3 600 pieds par hectare. Mettez le nombre de votre vigne pour un résultat plus juste.',
+    'Parcelles déjà tracées sans nombre de pieds : dans Parcelles, un bouton permet de garder le nombre proposé.'] },
   { v:'1.1', titre:'Mesurer sur la carte', points:[
     "Touchez les coins de la zone travaillée sur une photo aérienne : l'application calcule la surface et le nombre de pieds, même pour un triangle ou un bord courbe.",
     "Le bouton « Mesurer sur la carte » est dans « Noter du travail fait », dans le détail d'un jour et dans la fiche de chaque parcelle.",
@@ -467,26 +473,37 @@ function montantPiece(l){
   if (!pr) return { montant:0, libelle:`${l.tache} : pas de prix au pied` };
   return { montant:pi*pr, libelle:`${l.tache} : ${num(pi,0)} pieds × ${eur(pr)}` };
 }
+// Ce que rapporte une parcelle entière pour une tâche (null si on ne peut pas le calculer)
+function potentiel(p, t){
+  const pp = prixParcelleTache(p,t), tf = tarif(t), pieds=+p.pieds || 0, rangs=+p.rangs || 0;
+  if (!pp) return tf.mode==='pied' && pieds ? pieds*tf.prix : null;
+  // même ordre que pour les gains : l'unité suivie d'abord, puis l'autre, puis le forfait
+  const u=uniteParcelle(p);
+  if (u==='pieds' && pp.pied && pieds) return pieds*pp.pied;
+  if (u==='rangs' && pp.rang && rangs) return rangs*pp.rang;
+  if (pp.pied && pieds) return pieds*pp.pied;
+  if (pp.rang && rangs) return rangs*pp.rang;
+  return pp.forfait || null;
+}
+// Phrase « Rapporte : Taille 315 € · Liage 105 € », pour toutes les tâches qui ont un prix
+function rapporteTexte(p){
+  const l=S.taches.map(t=>[t,potentiel(p,t)]).filter(([,m])=>m>0);
+  return l.length ? `Rapporte : ${l.map(([t,m])=>`${esc(t)} <b>≈ ${eur0(m)}</b>`).join(' · ')}`
+    : S.settings.mode==='jour' ? ''          // payé à la journée : pas de prix au pied à réclamer
+    : '<span class="small muted">Ajoutez un prix au pied (fiche de la parcelle ou Réglages) pour voir ce que ça rapporte.</span>';
+}
+// Nombre de pieds d'après la surface, quand il n'a pas été indiqué
+const piedsTheoriques = p => !+p.pieds && +p.surface ? Math.round(p.surface*densiteOuDepart(p)) : 0;
 // Ce que rapporte une parcelle pour une tâche : en tout, déjà gagné, reste
 function rapport(p, t, y){
   const pp = prixParcelleTache(p,t), tf = tarif(t);
   if (!pp && tf.mode!=='pied') return null;
+  const tout=potentiel(p,t);
   let gagne=0;
   for (const [,j] of joursAnnee(y)) for (const l of (j.lignes||[]))
     if (l.parcelleId===p.id && l.tache===t && modeLigneJour(l,j)==='pied') gagne+=montantPiece(l).montant;
-  let potentiel=null;
-  const pieds=+p.pieds || 0, rangs=+p.rangs || 0;
-  if (pp){
-    // même ordre que pour les gains : l'unité suivie d'abord, puis l'autre, puis le forfait
-    const u=uniteParcelle(p);
-    if (u==='pieds' && pp.pied && pieds) potentiel=pieds*pp.pied;
-    else if (u==='rangs' && pp.rang && rangs) potentiel=rangs*pp.rang;
-    else if (pp.pied && pieds) potentiel=pieds*pp.pied;
-    else if (pp.rang && rangs) potentiel=rangs*pp.rang;
-    else if (pp.forfait) potentiel=pp.forfait;
-  } else potentiel = pieds ? pieds*tf.prix : null;
-  return { prix: pp ? prixTexte(pp) : `${eur(tf.prix)} / pied`, propre:!!pp, gagne, potentiel,
-           reste: potentiel==null ? null : Math.max(potentiel-gagne,0) };
+  return { prix: pp ? prixTexte(pp) : `${eur(tf.prix)} / pied`, propre:!!pp, gagne, potentiel:tout,
+           reste: tout==null ? null : Math.max(tout-gagne,0) };
 }
 function piedsLigne(l){
   if (!vide(l.pieds)) return +l.pieds||0;
@@ -692,7 +709,7 @@ const nouvelleLigne = (pid, t) => ({ parcelleId:pid, tache:t, rangs:'', pieds:''
 function mesurerTravail(p, tache, annee, { points, autres=[], saufJour }={}){
   return mesurer({ titre:`${tache}${p?`, ${nomParcelle(p)}`:''}`, points, contour:p?.contour, densite:densiteDe(p),
     faites:[...zonesFaites(p?.id, tache, annee, saufJour), ...autres] })
-    .then(r=>{ if (r) retenirDensite(p, r.densite); return r; });
+    .then(r=>{ if (r) retenirDensite(p, r); return r; });
 }
 // Parcelle suivie en rangs sans nombre de pieds : les pieds mesurés ne peuvent pas faire avancer le pourcentage
 function avertirRangs(p){
@@ -837,6 +854,7 @@ function vueParc(){
   let totS=0, surfF=0, piedsReste=0, sommePc=0, nbSuivies=0, nbFinies=0;
   let rapG={ gagne:0, potentiel:0, nb:0, inconnu:0 };
   const cartes=S.parcelles.map(p=>{
+    const theo=piedsTheoriques(p);
     const a=avancement(p,t,y), ppr=piedsParRang(p), u=a.suivi?a.unite:null;
     const r=rapport(p,t,y);
     if (r){ rapG.nb++; rapG.gagne+=r.gagne; if(r.potentiel!=null) rapG.potentiel+=r.potentiel; else rapG.inconnu++; }
@@ -849,9 +867,11 @@ function vueParc(){
         ${!u?'':a.pc>=1?'<span class="done-tag">✓ Terminé</span>':`<span class="pct">${Math.round(a.pc*100)} %</span>`}</div>
       ${u?`<div class="bar"><div style="width:${a.pc*100}%"></div></div>
       <div class="small muted">${num(a.fait,1)} / ${num(a.total,0)} ${u} faits${infoReste?' — '+infoReste:''}</div>`
-      :`<div class="small muted" style="margin-top:6px">${a.fait?`<b style="color:var(--ink)">${num(a.fait,1)} ${a.unite} faits</b>`:'Rien de noté pour l\'instant'} · <span>ajoutez le total (Modifier) pour voir le pourcentage</span></div>`}
+      :`<div class="small muted" style="margin-top:6px">${a.fait?`<b style="color:var(--ink)">${num(a.fait,1)} ${a.unite} faits</b>`:'Rien de noté pour l\'instant'}${theo?'':' · <span>ajoutez le total (Modifier) pour voir le pourcentage</span>'}</div>`}
       ${a.trop?`<div class="small" style="margin-top:4px;color:var(--ferie)">⚠ ${num(a.fait,0)} ${u} saisis pour ${num(a.total,0)} au total : vérifiez le total de la parcelle ou les jours saisis.</div>`:''}
-      ${r?`<div class="rapport">${esc(r.prix)}${r.propre?'':' <span class="muted">(tarif général)</span>'}<br>
+      ${theo?`<div class="rapport"><b>≈ ${num(theo,0)} pieds théoriques</b> <span class="muted">(à ${num(densiteOuDepart(p),0)} pieds/ha)</span><br>${rapporteTexte({...p,pieds:theo})}
+        <button class="btn sm" data-theo="${p.id}" style="margin-top:8px;width:100%">Garder ${num(theo,0)} pieds pour cette parcelle</button></div>`:''}
+      ${r&&!(theo&&r.potentiel==null&&!r.gagne)?`<div class="rapport">${esc(r.prix)}${r.propre?'':' <span class="muted">(tarif général)</span>'}<br>
         ${r.potentiel!=null
           ? `Rapporte <b>${eur0(r.potentiel)}</b> en tout · gagné ${eur0(r.gagne)} · reste <b>${eur0(r.reste)}</b>`
           : `Gagné ${eur0(r.gagne)} · <span class="muted">indiquez le nombre de ${(()=>{const o=prixParcelleTache(p,t); return o&&o.rang&&!o.pied?'rangs':'pieds';})()} pour voir ce qu'elle rapporte en tout</span>`}</div>`:''}
@@ -879,6 +899,10 @@ function vueParc(){
   document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ ui.tache=c.dataset.t; rendre(); });
   document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editParcelle(b.dataset.edit));
   document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>ajoutRangs(b.dataset.add));
+  document.querySelectorAll('[data-theo]').forEach(b=>b.onclick=()=>{
+    const p=parcelle(b.dataset.theo), d=densiteOuDepart(p); p.pieds=piedsTheoriques(p); p.densite=d;
+    sauver(); rendre(); toast('Nombre de pieds enregistré');
+  });
   $('#newP').onclick=()=>editParcelle(null);
   $('#newPC').onclick=()=>creerSurCarte();
 }
@@ -886,7 +910,8 @@ function vueParc(){
 // Créer une parcelle en la dessinant : la carte d'abord, puis la fiche déjà remplie (surface, pieds)
 const voisines = saufId => S.parcelles.filter(x=>x.id!==saufId && x.contour?.length>2).map(x=>({nom:nomParcelle(x), pts:x.contour}));
 async function creerSurCarte(apres){
-  const r=await mesurer({ titre:'Nouvelle parcelle', bouton:'Continuer', sansPieds:true, voisines:voisines(), densite:densiteDe() });
+  const r=await mesurer({ titre:'Nouvelle parcelle', bouton:'Continuer', sansPieds:true, voisines:voisines(), densite:densiteDe(),
+    gain:pieds=>rapporteTexte({ unite:'pieds', pieds }) });
   if (r) editParcelle(null, apres, r);
 }
 
@@ -903,6 +928,7 @@ function editParcelle(id, apres, trace){
     <label id="pTotLab"></label><input id="pTot" type="number" inputmode="numeric" min="0">
     <p class="small muted" style="margin:4px 0 0">Avec le total, vous verrez le pourcentage fait. Sans total, vous verrez quand même ce qui a été fait.</p>
     <button class="btn ghost sm" id="pMes" style="margin-top:8px;width:100%"></button>
+    <div class="rapport" id="pBilan" hidden></div>
     <label style="margin-top:16px">Prix sur cette parcelle (facultatif)</label>
     <div id="prixListe"></div>
     <button class="btn ghost sm" id="addPrix">+ Fixer des prix pour cette parcelle</button>
@@ -975,21 +1001,37 @@ function editParcelle(id, apres, trace){
     // Contour de la parcelle : donne la surface et le nombre de pieds
     let contour=p.contour, densite=p.densite, mesure=null;
     const libMes=()=>{ v('#pMes').textContent = contour ? `Modifier le contour (${surfaceTexte(surfaceM2(contour))})` : 'Mesurer la parcelle sur la carte'; };
+    const lirePrixData=()=>{ lirePrix(); const d={};
+      for (const x of prix){ const o={}; for (const k of ['pied','rang','forfait']) if (+x[k]>0) o[k]=+x[k]; if (Object.keys(o).length) d[x.t]=o; }
+      return d; };
+    // Résumé toujours à jour : surface, pieds (théoriques si on ne les a pas indiqués) et ce que ça rapporte
+    const majBilan=()=>{
+      vals[u]=v('#pTot').value; vals[autre()]=v('#pAutre').value;
+      const x={ unite:u, pieds:+vals.pieds||0, rangs:+vals.rangs||0, surface:+v('#pSurf').value||0, densite, prix:lirePrixData() };
+      const theo=piedsTheoriques(x), el=v('#pBilan');
+      el.hidden = !x.pieds && !theo;
+      if (el.hidden) return;
+      el.innerHTML = `${x.surface?`${surfaceTexte(x.surface*10000)} · `:''}<b>${theo?'≈ ':''}${num(theo||x.pieds,0)} pieds</b>${theo?` <span class="muted">théoriques, à ${num(densiteOuDepart(x),0)} pieds/ha</span>`:''}<br>${rapporteTexte({...x, pieds:theo||x.pieds})}`
+        + (theo?`<button class="btn sm" id="pTheo" style="margin-top:8px;width:100%">Garder ${num(theo,0)} pieds</button>`:'');
+      if (theo) v('#pTheo').onclick=()=>{ densite=densiteOuDepart(x); vals.pieds=theo; mesure={ pieds:theo, surface:x.surface }; afficher(); dessinerPrix(); };
+    };
+    sh.addEventListener('input',majBilan); sh.addEventListener('change',majBilan); sh.addEventListener('click',majBilan);
     const reporter=(r, garder)=>{
       const connu=+vals.pieds||0, ha=+(r.m2/10000).toFixed(4);
       garder ||= !r.pieds;                                  // surface seule : on ne touche pas au nombre de pieds
       contour=r.pts; if (!garder) vals.pieds=r.pieds;
       densite = garder ? (connu ? Math.round(connu/(r.m2/10000)) : undefined) : r.densite;
-      if (r.densite) S.settings.densite=r.densite;
+      if (r.sure && r.densite) S.settings.densite=r.densite;
       v('#pSurf').value=ha; mesure={ pieds:+vals.pieds||0, surface:ha };
-      afficher(); dessinerPrix(); libMes();
+      afficher(); dessinerPrix(); libMes(); majBilan();
       if (u==='rangs' || !r.pieds) sh.querySelector('details.plus').open=true;
     };
     libMes();
-    if (trace) reporter(trace);
+    if (trace) reporter(trace); else majBilan();
     v('#pMes').onclick=async()=>{
       vals[u]=v('#pTot').value; vals[autre()]=v('#pAutre').value; lirePrix();
       const r=await mesurer({ titre:v('#pNom').value.trim()||'Contour de la parcelle', points:contour, bouton:'Garder', sansPieds:true, voisines:voisines(id),
+        gain:pieds=>rapporteTexte({ unite:u, pieds, rangs:+vals.rangs||0, prix:lirePrixData() }),
         densite:densite || densiteDe({pieds:+vals.pieds, surface:+v('#pSurf').value}) });
       if (!r) return;
       const connu=+vals.pieds||0;
@@ -1002,8 +1044,7 @@ function editParcelle(id, apres, trace){
     v('#ok').onclick=()=>{
       vals[u]=v('#pTot').value; vals[autre()]=v('#pAutre').value; lirePrix();
       const nom=v('#pNom').value.trim() || (id ? p.nom || nomAuto() : nomAuto());
-      const prixData={};
-      for (const x of prix){ const o={}; for (const k of ['pied','rang','forfait']) if (+x[k]>0) o[k]=+x[k]; if (Object.keys(o).length) prixData[x.t]=o; }
+      const prixData=lirePrixData();
       const data={nom, unite:u, cepage:v('#pCep').value.trim(), surface:+v('#pSurf').value||0, rangs:+vals.rangs||0, pieds:+vals.pieds||0, prix:prixData};
       if (contour) data.contour=contour;
       // pieds par hectare : gardé tant que le nombre de pieds et la surface n'ont pas été changés à la main
